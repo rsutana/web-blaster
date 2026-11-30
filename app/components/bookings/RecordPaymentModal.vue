@@ -93,12 +93,11 @@ async function save() {
       v-if="withDate"
       label="Date received *"
     >
-      <input
+      <UiDatePicker
         v-model="receivedOn"
-        type="date"
-        class="ctl"
         :max="todayIso()"
-      >
+        aria-label="Date received"
+      />
     </UiField>
     <template #footer>
       <button

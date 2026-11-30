@@ -72,6 +72,8 @@ const steps = computed(() => ['Inquiry', 'Quote', 'Contract', b.value!.is_deposi
   const current = i === idx
   return { label, bar: done ? '#2F5596' : current ? '#ED1B24' : '#3B3F47', fg: done || current ? '#FFFFFF' : '#9EA3AD', w: current ? 700 : 500 }
 }))
+/** Line rates can move off the rate card until the client signs; after that only quantities and lines change. */
+const canEditRates = computed(() => canEdit.value && !b.value?.is_signed)
 const stagePill = computed(() => b.value?.stage_key === 'confirmed' || b.value?.stage_key === 'ongoing' ? '#2F5596' : b.value?.stage_key === 'cancelled' ? '#C4141C' : '#3B3F47')
 
 const rateOptions = computed(() => rateCardOptions(rateCard.value))
@@ -83,7 +85,7 @@ function saveQuote() {
     saving.value = true
     try {
       const res = await api.put<{ data: Row }>(`/bookings/${b.value!.id}/quote`, {
-        lines: lines.value.map(l => ({ id: l.id, description: l.description, note: l.note, unit_rate: l.unit_rate, qty: l.qty, package_id: l.package_id ?? null, equipment_class_id: l.equipment_class_id ?? null, service_rate_id: l.service_rate_id ?? null })),
+        lines: lines.value.map(l => ({ id: l.id, description: l.description, note: l.note, unit_rate: lineRate(l, rateCard.value), qty: l.qty, package_id: l.package_id ?? null, equipment_class_id: l.equipment_class_id ?? null, service_rate_id: l.service_rate_id ?? null })),
         discount_pct: Math.min(100, Math.max(0, Number(discount.value) || 0)),
         is_vat_enabled: vat.value,
         surcharges: surcharges.value.map(s => ({ kind: s.kind, is_enabled: s.is_enabled, quantity: Number(s.quantity) || 1 }))
@@ -385,6 +387,19 @@ const CONTRACT_GROUPS = [
       </div>
 
       <div
+        v-if="b.auto_cancels_at"
+        :role="b.is_auto_cancel_soon ? 'alert' : 'status'"
+        class="flex items-start gap-2.5 rounded-lg border-l-[6px] px-4 py-3 text-sm"
+        :class="b.is_auto_cancel_soon ? 'border-[#B26B00] bg-[#FFF1D6] text-[#6B4100]' : 'border-ink-300 bg-[#F2F3F5] text-ink-600'"
+      >
+        <UIcon
+          :name="b.is_auto_cancel_soon ? 'i-lucide-alarm-clock' : 'i-lucide-clock'"
+          class="mt-0.5 size-5 flex-none"
+        />
+        <span><b>{{ b.is_auto_cancel_soon ? 'Auto-cancels soon.' : 'Date on hold.' }}</b> Without a signed contract or a payment by {{ b.auto_cancels_label }}, this booking is cancelled at the next daily check (6 AM or 6 PM) and its draft event released.</span>
+      </div>
+
+      <div
         role="tablist"
         aria-label="Booking sections"
         class="flex flex-wrap gap-1 border-b-2 border-[#DADDE3]"
@@ -439,7 +454,10 @@ const CONTRACT_GROUPS = [
               :line="l"
               :card="rateCard"
               :editable="canEdit"
+              :rate-editable="canEditRates"
               @qty="qty(l, $event)"
+              @rate="l.unit_rate = $event"
+              @rate-commit="saveQuote"
               @remove="removeLine(l)"
             />
           </ul>
@@ -460,6 +478,12 @@ const CONTRACT_GROUPS = [
               to="/bookings/packages"
               class="ml-auto text-sm font-semibold"
             >Edit rates</NuxtLink>
+            <p
+              v-if="b.is_signed"
+              class="m-0 w-full text-[13px] text-ink-500"
+            >
+              Contract signed. Line rates are locked; new lines use the rate card.
+            </p>
           </div>
         </section>
 

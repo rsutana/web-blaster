@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { parseDate, type DateValue } from '@internationalized/date'
+import { getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date'
 
 type Range = { start: DateValue | undefined, end: DateValue | undefined }
 
@@ -8,12 +8,17 @@ const end = defineModel<string>('end', { default: '' })
 const props = withDefaults(defineProps<{
   error?: boolean
   placeholder?: string
+  /** Greys out days before today, e.g. when booking a new event. */
+  disablePast?: boolean
 }>(), {
   error: false,
+  disablePast: false,
   placeholder: 'Pick start and end dates'
 })
 
 const open = ref(false)
+/** Read when the calendar opens, so a panel left open past midnight still blocks yesterday. */
+const minValue = shallowRef<DateValue | undefined>()
 const wide = ref(false)
 const draft = shallowRef<Range>({ start: undefined, end: undefined })
 
@@ -31,6 +36,7 @@ function syncDraft() {
 
 watch(open, (v) => {
   if (v) {
+    minValue.value = props.disablePast ? today(getLocalTimeZone()) : undefined
     syncDraft()
   }
 })
@@ -118,6 +124,7 @@ const hint = computed(() => {
           :model-value="draft"
           range
           fixed-weeks
+          :min-value="minValue"
           color="primary"
           :number-of-months="wide ? 2 : 1"
           @update:model-value="pick"

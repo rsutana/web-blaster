@@ -12,7 +12,7 @@ const busy = ref(false)
 const rateCard = ref<Row | null>(null)
 const lines = ref<Row[]>([])
 const rateOptions = computed(() => rateCardOptions(rateCard.value))
-const subtotal = computed(() => lines.value.reduce((sum, l) => sum + Number(l.unit_rate) * l.qty, 0))
+const subtotal = computed(() => lines.value.reduce((sum, l) => sum + lineRate(l, rateCard.value) * l.qty, 0))
 const blank = () => ({
   client_id: '' as number | string, name: '', event_type_id: '' as number | string, contact_name: '', contact_mobile: '',
   start_date: '', end_date: '', call_time: '06:00', show_time: '', egress_time: '23:00',
@@ -59,11 +59,24 @@ function pickClient() {
   }
 }
 
+/** Rows are keyed by `uid`, not description and rate, so typing a new rate keeps the field focused. */
+let seq = 0
+/** The picker sits under the lines, so keep it in view as the list grows. */
+const picker = ref<HTMLElement | null>(null)
 function addLine(value: string) {
   const opt = rateOptions.value.find(o => o.v === value)
   if (opt) {
     addRateLine(lines.value, opt)
+    for (const l of lines.value) {
+      l.uid ??= ++seq
+      l.card_rate ??= opt.line.unit_rate
+    }
+    nextTick(() => picker.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }
+}
+
+function rate(l: Row, value: string) {
+  l.unit_rate = value
 }
 
 function qty(l: Row, delta: number) {
@@ -83,7 +96,7 @@ async function save() {
       event_type_id: form.event_type_id || null,
       deposit_pct: terms === 'after' ? 0 : (Number(form.deposit_pct) || 50),
       payment_due_days: Number(form.payment_due_days),
-      lines: lines.value.map(l => ({ description: l.description, note: l.note, unit_rate: l.unit_rate, qty: l.qty, package_id: l.package_id ?? null, equipment_class_id: l.equipment_class_id ?? null, service_rate_id: l.service_rate_id ?? null }))
+      lines: lines.value.map(l => ({ description: l.description, note: l.note, unit_rate: lineRate(l, rateCard.value), qty: l.qty, package_id: l.package_id ?? null, equipment_class_id: l.equipment_class_id ?? null, service_rate_id: l.service_rate_id ?? null }))
     })
     open.value = false
     for (const w of res.meta?.warnings ?? []) {
@@ -108,10 +121,6 @@ async function save() {
     subtitle="Starts as a quote draft with a draft event. The event is confirmed once the contract is signed and, if one is required, the deposit is paid."
   >
     <UiFormSection title="Packages &amp; rates">
-      <BookingsRateCardPicker
-        :card="rateCard"
-        @pick="addLine"
-      />
       <ul
         v-if="lines.length"
         class="m-0 flex list-none flex-col rounded-md border border-[#DADDE3] bg-white p-0"
@@ -120,10 +129,12 @@ async function save() {
       >
         <BookingsQuoteLine
           v-for="l in lines"
-          :key="`${l.description}:${l.unit_rate}`"
+          :key="l.uid"
           :line="l"
           :card="rateCard"
+          rate-editable
           @qty="qty(l, $event)"
+          @rate="rate(l, $event)"
           @remove="lines = lines.filter(x => x !== l)"
         />
         <li
@@ -134,11 +145,20 @@ async function save() {
           <b>{{ peso(subtotal) }}</b>
         </li>
       </ul>
+      <div
+        ref="picker"
+        class="scroll-mb-24"
+      >
+        <BookingsRateCardPicker
+          :card="rateCard"
+          @pick="addLine"
+        />
+      </div>
       <p
-        v-else
+        v-if="!lines.length"
         class="m-0 text-[13px] text-[#565B66]"
       >
-        Optional. You can also add lines after creating the booking.
+        Optional. Rates start at the rate card and can be changed per line. You can also add lines after creating the booking.
       </p>
       <p
         v-if="errors.lines || Object.keys(errors).some(k => k.startsWith('lines.'))"
@@ -248,6 +268,7 @@ async function save() {
         <UiDateRangePicker
           v-model:start="form.start_date"
           v-model:end="form.end_date"
+          disable-past
           :error="!!(errors.start_date || errors.end_date)"
         />
       </UiField>

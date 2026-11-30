@@ -4,10 +4,9 @@ import type { SelectMenuItem } from '@nuxt/ui'
 import type { Row } from '~/types/api'
 
 /**
- * `preset` fills a new trip from a truck's standing crew, e.g. when planned from Cargo.
  * `vehicleType` narrows the truck picker to one type, e.g. a truck the booked package asks for.
  */
-const props = defineProps<{ event?: Row | null, trip?: Row | null, preset?: { vehicle_id: number, driver_personnel_id: number | null, helper_ids: number[] } | null, vehicleType?: string | null }>()
+const props = defineProps<{ event?: Row | null, trip?: Row | null, vehicleType?: string | null }>()
 const emit = defineEmits<{ saved: [trip: Row, isNew: boolean] }>()
 const open = defineModel<boolean>('open', { required: true })
 const api = useApi()
@@ -141,9 +140,6 @@ watch(open, async (v) => {
   } else if (props.event) {
     form.event_id = props.event.id
     form.direction = props.vehicleType || !['completed'].includes(props.event.status) ? 'outbound' : 'return'
-  }
-  if (!t && props.preset) {
-    Object.assign(form, { vehicle_id: props.preset.vehicle_id, driverKind: 'crew', driver_personnel_id: props.preset.driver_personnel_id, helper_ids: [...props.preset.helper_ids] })
   }
   const [v1, d1, p1, w1, e1, t1] = await Promise.all([
     api.get<{ data: Row[] }>('/vehicles'),

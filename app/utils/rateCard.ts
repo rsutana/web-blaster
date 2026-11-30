@@ -38,6 +38,11 @@ export function caseContents(contents: Row[] | null | undefined): string {
   return (contents ?? []).map(c => `${c.count} ${c.name}`).join(', ')
 }
 
+/** One row per piece a case type holds, e.g. 2 Moving Head Light → two rows. */
+export function casePieces(contents: Row[] | null | undefined): Row[] {
+  return (contents ?? []).flatMap(c => Array.from({ length: c.count }, (_, n) => ({ key: `${c.equipment_class_id}-${n}`, equipment_class_id: c.equipment_class_id, name: c.name })))
+}
+
 /** Icon for a package item or quote line: a truck, a case, a crew role, a service, or the equipment's category. */
 export function rateItemIcon(i: Row, card: Row | null): string {
   if (i.type === 'truck') {
@@ -108,6 +113,30 @@ export function rateCardMenuItems(card: Row | null) {
     ]
   ]
   return groups.filter(g => g.length > 1)
+}
+
+/** What the rate card charges for a line's package, equipment class or service. Null for typed lines or items no longer on the card. */
+export function cardRateFor(line: Row, card: Row | null): number | null {
+  if (line.card_rate != null) {
+    return Number(line.card_rate)
+  }
+  if (!card) {
+    return null
+  }
+  const rate = line.package_id
+    ? card.packages.find((p: Row) => p.id === line.package_id)?.price_per_day
+    : line.equipment_class_id
+      ? card.classes.find((c: Row) => c.id === line.equipment_class_id)?.daily_rate
+      : line.service_rate_id
+        ? card.services.find((s: Row) => s.id === line.service_rate_id)?.rate
+        : null
+  return rate == null ? null : Number(rate)
+}
+
+/** The line's typed rate when it is a number ≥ 0, otherwise the rate card's (or 0). */
+export function lineRate(line: Row, card: Row | null): number {
+  const n = Number(line.unit_rate)
+  return String(line.unit_rate ?? '').trim() !== '' && Number.isFinite(n) && n >= 0 ? n : (cardRateFor(line, card) ?? 0)
 }
 
 /** Adds the option as a line, or bumps the quantity when the same line is already there. */

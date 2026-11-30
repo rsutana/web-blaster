@@ -392,14 +392,13 @@ function badgeFor(i: Row) {
                     name="i-lucide-package"
                     class="size-3.5"
                   />{{ i.case.code }}</NuxtLink>
-                  <NuxtLink
+                  <span
                     v-if="i.vehicle"
-                    :to="`/cargo?truck=${i.vehicle.id}`"
-                    class="badge bg-[#ECEEF1] text-[#3B3F47] no-underline"
+                    class="badge bg-[#ECEEF1] text-[#3B3F47]"
                   ><UIcon
                     name="i-lucide-truck"
                     class="size-3.5"
-                  />{{ i.vehicle.label }}</NuxtLink>
+                  />{{ i.vehicle.label }}</span>
                 </div>
               </td>
               <td data-label="Status">

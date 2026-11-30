@@ -93,11 +93,10 @@ async function quick(status: string, note: string) {
                 :to="`/logistics/cases/${item.case.id}`"
                 class="font-semibold"
               >in {{ item.case.code }} · {{ item.case.name }}</NuxtLink>
-              <NuxtLink
+              <span
                 v-if="item.vehicle"
-                :to="`/cargo?truck=${item.vehicle.id}`"
                 class="font-semibold"
-              >rides on {{ item.vehicle.label }}</NuxtLink>
+              >rides on {{ item.vehicle.label }}</span>
             </p>
             <div
               v-if="item.trip"

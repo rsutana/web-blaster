@@ -253,10 +253,6 @@ function addItem(p: Row) {
                       <span class="flex flex-col">
                         <span class="flex flex-wrap items-center gap-x-2">
                           <span :class="i.type === 'case' ? 'font-semibold' : ''">{{ i.name }}</span>
-                          <span
-                            v-if="i.type === 'case'"
-                            class="text-[13px] text-[#565B66]"
-                          >{{ plural((i.contents ?? []).reduce((n: number, c: Row) => n + c.count, 0), 'item') }} each</span>
                         </span>
                         <span
                           v-if="i.type === 'case'"
@@ -301,23 +297,16 @@ function addItem(p: Row) {
                     class="m-0 mt-1 ml-[30px] flex list-none flex-col border-l-2 border-dashed border-[#DADDE3] p-0 pl-4"
                   >
                     <li
-                      v-for="c in i.contents ?? []"
-                      :key="c.equipment_class_id"
+                      v-for="piece in casePieces(i.contents)"
+                      :key="piece.key"
                       role="treeitem"
-                      class="flex items-center justify-between gap-3 py-1 text-sm"
+                      class="flex min-w-0 items-center gap-2 py-1 text-sm"
                     >
-                      <span class="flex min-w-0 items-center gap-2">
-                        <UIcon
-                          :name="lineIcon({ equipment_class_id: c.equipment_class_id })"
-                          class="size-4 flex-none text-[#565B66]"
-                        />
-                        <span>{{ c.name }}</span>
-                        <span class="text-[13px] text-[#565B66]">×{{ c.count }} each</span>
-                      </span>
-                      <span
-                        v-if="i.count > 1"
-                        class="flex-none text-[13px] font-semibold text-[#3B3F47]"
-                      >{{ c.count * i.count }} total</span>
+                      <UIcon
+                        :name="lineIcon({ equipment_class_id: piece.equipment_class_id })"
+                        class="size-4 flex-none text-[#565B66]"
+                      />
+                      <span>{{ piece.name }}</span>
                     </li>
                     <li
                       v-if="!(i.contents ?? []).length"

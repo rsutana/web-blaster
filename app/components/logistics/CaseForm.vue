@@ -3,10 +3,9 @@ import type { Row } from '~/types/api'
 
 /**
  * Fields for a new case or box: its own ID and QR label, and items scanned in right away.
- * `vehicleId` puts it on a truck (Cargo); there's no truck picker here. The parent panel owns the
- * footer and calls `save()`.
+ * The parent panel owns the footer and calls `save()`.
  */
-const props = defineProps<{ vehicleId?: number | null, name?: string }>()
+const props = defineProps<{ name?: string }>()
 const api = useApi()
 const { notify, success, fail } = useNotify()
 
@@ -76,7 +75,6 @@ async function save(): Promise<{ cases: Row[], packed: string[] } | null> {
     const res = await api.post<{ data: Row, meta?: Row }>('/containers', {
       name: form.name.trim(),
       type: form.type,
-      vehicle_id: props.vehicleId ?? null,
       notes: form.notes.trim() || null,
       ...(codes.value.length ? { codes: codes.value } : {})
     })
