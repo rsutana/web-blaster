@@ -9,6 +9,8 @@ const { success } = useNotify()
 
 const rows = ref<Row[]>([])
 const loaded = ref(false)
+/** Why this crew member can't collect sign-offs here (e.g. the event's scan window closed), shown instead of hiding the card. */
+const blockedReason = ref<string | null>(null)
 const signing = ref<Row | null>(null)
 
 async function load() {
@@ -17,12 +19,15 @@ async function load() {
     const data = (await api.get<{ data: Row[] }>(`/scan-events/${id}/sign-offs`)).data
     if (id === props.eventId) {
       rows.value = data
+      blockedReason.value = null
       loaded.value = true
     }
-  } catch {
-    // Not allowed to scan this event: there's nothing to collect, so the card stays hidden.
-    rows.value = []
-    loaded.value = false
+  } catch (e) {
+    if (id === props.eventId) {
+      rows.value = []
+      blockedReason.value = errorMessage(e, 'Can\'t load the client sign-off right now.')
+      loaded.value = true
+    }
   }
 }
 watch(() => [props.eventId, props.refreshKey], load, { immediate: true })
@@ -40,7 +45,7 @@ function onSigned(data: Row[]) {
 
 <template>
   <section
-    v-if="loaded && rows.length"
+    v-if="loaded && (rows.length || blockedReason)"
     class="card flex flex-col"
     aria-labelledby="sign-off-card-title"
   >
@@ -54,6 +59,22 @@ function onSigned(data: Row[]) {
       <p class="m-0 text-[13px] text-[#565B66]">
         {{ eventLabel }}
       </p>
+    </div>
+    <div
+      v-if="blockedReason"
+      class="flex items-start gap-3 px-4 py-3"
+      role="status"
+    >
+      <span class="flex size-9 flex-none items-center justify-center rounded-md bg-[#ECEEF1] text-[#565B66]">
+        <UIcon
+          name="i-lucide-lock"
+          class="size-5"
+        />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+        <b class="font-semibold">Client sign-off unavailable</b>
+        <span class="text-[13px] text-[#565B66]">{{ blockedReason }}</span>
+      </span>
     </div>
     <div
       v-for="r in rows"
