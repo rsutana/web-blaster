@@ -128,13 +128,7 @@ const GANTT: Record<string, string> = { done: 'background:#9AA0AB', live: 'backg
           :sub="d.events_week.text"
           to="/calendar"
         />
-        <UiStatCard
-          label="Needs action"
-          :value="d.needs_action.count"
-          value-class="text-[44px] text-[#B4121A]"
-          :sub="d.needs_action.text"
-          :to="can('book') ? '/bookings' : undefined"
-        />
+        <DashboardNeedsAction :data="d.needs_action" />
       </section>
 
       <div
