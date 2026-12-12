@@ -6,16 +6,26 @@ const props = defineProps<{ item: Row, editable: boolean, rateEditable: boolean 
 const emit = defineEmits<{ change: [patch: Row] }>()
 const pricing = computed(() => surchargePricing(props.item.pricing))
 
-/** An empty or invalid number puts the saved one back. */
-function setNumber(key: 'rate' | 'quantity', min: number, e: Event) {
-  const input = e.target as HTMLInputElement
-  const text = moneyInput(input.value)
-  const value = Number(text)
-  if (!text || Number.isNaN(value) || value < min) {
-    input.value = String(props.item[key])
+const rate = ref('')
+watch(() => props.item.rate, v => rate.value = String(v ?? ''), { immediate: true })
+/** An empty price puts the saved one back. */
+function setRate(value: string) {
+  if (value === '') {
+    rate.value = String(props.item.rate)
     return
   }
-  emit('change', { [key]: value })
+  emit('change', { rate: Number(value) })
+}
+
+/** An empty or invalid quantity puts the saved one back. */
+function setQuantity(e: Event) {
+  const input = e.target as HTMLInputElement
+  const value = Number(input.value)
+  if (!Number.isFinite(value) || value < 0.5) {
+    input.value = String(props.item.quantity)
+    return
+  }
+  emit('change', { quantity: value })
 }
 </script>
 
@@ -46,15 +56,15 @@ function setNumber(key: 'rate' | 'quantity', min: number, e: Event) {
         <label
           v-if="rateEditable"
           class="flex items-center gap-1.5"
-        ><span v-if="item.pricing !== 'package_pct'">₱</span>
-          <input
-            :value="item.rate"
-            inputmode="decimal"
+        >
+          <UiMoneyInput
+            v-model="rate"
+            :is-percent="item.pricing === 'package_pct'"
             :aria-label="`${item.label} price`"
-            class="ctl ctl-sm"
-            style="width: 96px; min-height: 36px"
-            @change="setNumber('rate', 0, $event)"
-          >{{ pricing.unit }}</label>
+            size="xs"
+            :class="item.pricing === 'package_pct' ? 'w-20' : 'w-32'"
+            @commit="setRate"
+          />{{ pricing.unit.replace(/^% /, '') }}</label>
         <span
           v-else
           class="text-[#565B66]"
@@ -69,7 +79,7 @@ function setNumber(key: 'rate' | 'quantity', min: number, e: Event) {
             :aria-label="`${item.label} ${pricing.qty.toLowerCase()}`"
             class="ctl ctl-sm"
             style="width: 60px; min-height: 36px"
-            @change="setNumber('quantity', 0.5, $event)"
+            @change="setQuantity($event)"
           >
         </label>
       </div>

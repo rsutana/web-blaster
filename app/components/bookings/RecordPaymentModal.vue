@@ -25,7 +25,7 @@ watch(open, (v) => {
 })
 
 async function save() {
-  const n = Number(moneyInput(amount.value))
+  const n = Number(amount.value)
   if (!(n > 0) || n > props.max + 0.001) {
     error.value = props.withDate ? 'Enter an amount up to the remaining balance.' : 'Enter an amount up to the amount due.'
     return
@@ -51,16 +51,14 @@ async function save() {
     :subtitle="subtitle"
   >
     <UiField
-      label="Amount (₱) *"
+      label="Amount *"
       :error="error"
     >
-      <input
+      <UiMoneyInput
         v-model="amount"
-        inputmode="decimal"
-        class="ctl"
-        :class="{ 'ctl-error': error }"
-        style="min-height: 48px; font-size: 18px; font-weight: 700"
-      >
+        :error="!!error"
+        size="lg"
+      />
     </UiField>
     <UiField label="Method *">
       <select

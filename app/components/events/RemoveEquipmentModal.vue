@@ -172,7 +172,7 @@ async function confirm() {
           </label>
           <div
             v-if="charge"
-            class="grid grid-cols-[1fr_120px] gap-2"
+            class="grid grid-cols-[1fr_130px] gap-2"
           >
             <select
               v-model="chargePerson"
@@ -187,12 +187,10 @@ async function confirm() {
                 {{ a.name }}
               </option>
             </select>
-            <input
+            <UiMoneyInput
               v-model="chargeAmount"
-              inputmode="decimal"
-              class="ctl"
-              aria-label="Amount (₱)"
-            >
+              aria-label="Amount in pesos"
+            />
           </div>
           <span class="help">Comes off their next payroll as an "other deduction".</span>
         </div>

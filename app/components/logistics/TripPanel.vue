@@ -200,7 +200,7 @@ async function save() {
     external_driver_id: form.driverKind === 'outside' ? form.external_driver_id : null,
     helper_ids: form.helper_ids,
     scheduled_at: form.scheduled_at || null,
-    hire_cost: vehicle.value?.ownership === 'hired' && form.hire_cost !== '' ? Number(String(form.hire_cost).replace(/,/g, '')) : null,
+    hire_cost: vehicle.value?.ownership === 'hired' && form.hire_cost !== '' ? Number(form.hire_cost) : null,
     notes: form.notes || null
   }
   try {
@@ -375,16 +375,15 @@ async function save() {
     </UiField>
     <UiField
       v-if="vehicle?.ownership === 'hired' && canSeeRates"
-      label="Hire cost (₱)"
+      label="Hire cost"
       optional
       :error="errors.hire_cost"
     >
-      <input
+      <UiMoneyInput
         v-model="form.hire_cost"
-        inputmode="decimal"
-        class="ctl"
         placeholder="8,500"
-      >
+        :error="!!errors.hire_cost"
+      />
     </UiField>
 
     <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">

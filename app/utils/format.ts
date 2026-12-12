@@ -62,7 +62,3 @@ export function phone(value: string | null | undefined): string {
   const d = value.replace(/\D/g, '')
   return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : value
 }
-
-export function moneyInput(value: string): string {
-  return value.replace(/[^0-9.]/g, '')
-}

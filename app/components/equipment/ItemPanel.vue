@@ -52,7 +52,7 @@ watch(open, (v) => {
   photoUrl.value = props.item?.photo_url ?? null
   if (props.item) {
     const i = props.item
-    const m = (n: number | null) => n === null || n === undefined ? '' : Number(n).toLocaleString('en-PH')
+    const m = (n: number | null) => n === null || n === undefined ? '' : String(Number(n))
     Object.assign(form, { name: i.name, category: i.category, brand: i.brand ?? '', model: i.model ?? '', serial_no: i.serial_no ?? '', home_location: i.home_location ?? '', condition: i.condition, rental_rate: m(i.rental_rate), rate_per_event: m(i.rate_per_event), replacement_value: m(i.replacement_value), purchase_cost: m(i.purchase_cost), purchase_date: i.purchase_date ?? '', notes: i.notes ?? '' })
   }
 }, { immediate: true })
@@ -367,46 +367,38 @@ const whereNow = computed(() => {
 
       <UiFormSection title="Pricing">
         <div class="grid grid-cols-2 gap-3">
-          <UiField label="Rental rate (₱ / day)">
-            <input
+          <UiField label="Rental rate / day">
+            <UiMoneyInput
               v-model="form.rental_rate"
-              inputmode="decimal"
-              class="ctl"
               placeholder="2,500"
-            >
+            />
           </UiField>
           <UiField
-            label="Rate per event (₱)"
+            label="Rate per event"
             optional
           >
-            <input
+            <UiMoneyInput
               v-model="form.rate_per_event"
-              inputmode="decimal"
-              class="ctl"
               placeholder="Flat price"
-            >
+            />
           </UiField>
           <UiField
-            label="Replacement value (₱)"
+            label="Replacement value"
             help="To replace it if lost or beyond repair."
           >
-            <input
+            <UiMoneyInput
               v-model="form.replacement_value"
-              inputmode="decimal"
-              class="ctl"
               placeholder="120,000"
-            >
+            />
           </UiField>
           <UiField
-            label="Purchase cost (₱)"
+            label="Purchase cost"
             optional
             help="Per item, what you paid."
           >
-            <input
+            <UiMoneyInput
               v-model="form.purchase_cost"
-              inputmode="decimal"
-              class="ctl"
-            >
+            />
           </UiField>
           <UiField label="Purchase date">
             <input

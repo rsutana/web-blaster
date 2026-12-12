@@ -56,26 +56,24 @@ async function save() {
   >
     <template v-if="kind === 'advance'">
       <UiField
-        label="Amount given (₱) *"
+        label="Amount given *"
         :error="errors.amount"
       >
-        <input
+        <UiMoneyInput
           v-model="form.amount"
-          inputmode="decimal"
-          class="ctl"
-          style="min-height: 48px; font-size: 18px; font-weight: 700"
-        >
+          size="lg"
+          :error="!!errors.amount"
+        />
       </UiField>
       <UiField
-        label="Repay per payroll (₱) *"
+        label="Repay per payroll *"
         :error="errors.installment_amount"
         :help="installments ? `${plural(installments, 'installment')}, taken off each payroll run until it's paid.` : 'Taken off each payroll run until the advance is paid.'"
       >
-        <input
+        <UiMoneyInput
           v-model="form.installment_amount"
-          inputmode="decimal"
-          class="ctl"
-        >
+          :error="!!errors.installment_amount"
+        />
       </UiField>
       <div class="grid grid-cols-2 gap-3">
         <UiField label="Given on">
@@ -130,14 +128,13 @@ async function save() {
       </UiField>
       <div class="grid grid-cols-2 gap-3">
         <UiField
-          label="Amount (₱) *"
+          label="Amount *"
           :error="errors.amount"
         >
-          <input
+          <UiMoneyInput
             v-model="form.amount"
-            inputmode="decimal"
-            class="ctl"
-          >
+            :error="!!errors.amount"
+          />
         </UiField>
         <UiField
           label="Date"

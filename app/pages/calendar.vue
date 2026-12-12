@@ -84,7 +84,7 @@ async function openEntry(e: Row) {
 
 async function addExpense() {
   expError.value = ''
-  const amount = Number(moneyInput(exp.amount))
+  const amount = Number(exp.amount)
   if (!(amount > 0)) {
     expError.value = 'Enter an amount.'
     return
@@ -578,15 +578,13 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
                     </select>
                   </UiField>
                   <UiField
-                    label="Amount (₱) *"
+                    label="Amount *"
                     :error="expError"
                   >
-                    <input
+                    <UiMoneyInput
                       v-model="exp.amount"
-                      inputmode="decimal"
-                      class="ctl"
-                      :class="{ 'ctl-error': expError }"
-                    >
+                      :error="!!expError"
+                    />
                   </UiField>
                 </div>
                 <UiField label="What for">

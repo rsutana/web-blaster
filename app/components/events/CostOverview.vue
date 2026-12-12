@@ -297,15 +297,14 @@ async function removeExpense(item: Row) {
         >
       </UiField>
       <UiField
-        label="Amount (₱) *"
+        label="Amount *"
         :error="errors.amount"
       >
-        <input
+        <UiMoneyInput
           v-model="form.amount"
-          inputmode="decimal"
-          class="ctl"
           placeholder="2,500"
-        >
+          :error="!!errors.amount"
+        />
       </UiField>
       <template #footer>
         <button

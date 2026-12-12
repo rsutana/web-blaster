@@ -25,7 +25,7 @@ watch(open, (v) => {
 async function save() {
   busy.value = true
   errors.value = {}
-  const body = { label: form.label.trim(), note: form.note.trim() || null, pricing: form.pricing, rate: moneyInput(form.rate), default_quantity: pricing.value.qty ? Number(form.default_quantity) || 1 : 1 }
+  const body = { label: form.label.trim(), note: form.note.trim() || null, pricing: form.pricing, rate: form.rate, default_quantity: pricing.value.qty ? Number(form.default_quantity) || 1 : 1 }
   try {
     const res = props.item
       ? await api.patch<{ data: Row }>(`/surcharges/${props.item.id}`, body)
@@ -126,16 +126,15 @@ async function save() {
     </fieldset>
     <div class="grid grid-cols-2 gap-3">
       <UiField
-        :label="form.pricing === 'package_pct' ? 'Percent of package rate *' : `Price (₱) ${pricing.unit} *`"
+        :label="form.pricing === 'package_pct' ? 'Percent of package *' : `Price ${pricing.unit} *`"
         :error="errors.rate"
       >
-        <input
+        <UiMoneyInput
           v-model="form.rate"
-          inputmode="decimal"
-          class="ctl"
-          :class="{ 'ctl-error': errors.rate }"
+          :error="!!errors.rate"
           :placeholder="form.pricing === 'package_pct' ? '50' : '5,000'"
-        >
+          :is-percent="form.pricing === 'package_pct'"
+        />
       </UiField>
       <UiField
         v-if="pricing.qty"

@@ -16,10 +16,9 @@ const l = computed(() => props.line)
 const showRateInput = computed(() => props.editable && props.rateEditable)
 const cardRate = computed(() => cardRateFor(l.value, props.card))
 const isRateChanged = computed(() => cardRate.value != null && lineRate(l.value, props.card) !== cardRate.value)
-/** A blank or non-numeric rate goes back to the rate card once the office leaves the field. */
-function commitRate(e: Event) {
-  const v = (e.target as HTMLInputElement).value.trim()
-  if (v === '' || !Number.isFinite(Number(v)) || Number(v) < 0) {
+/** A blank rate goes back to the rate card once the office leaves the field. */
+function commitRate(value: string) {
+  if (value === '') {
     emit('rate', String(cardRate.value ?? 0))
   }
   emit('rateCommit')
@@ -129,16 +128,15 @@ function toggleCase(i: Row) {
       class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-6 text-[13px] text-ink-500"
     >
       <label class="inline-flex items-center gap-1">
-        <span>Rate ₱</span>
-        <input
-          :value="l.unit_rate"
-          inputmode="decimal"
+        <span>Rate</span>
+        <UiMoneyInput
+          :model-value="l.unit_rate"
           :aria-label="`Rate for ${l.description}`"
-          class="ctl ctl-sm"
-          style="width: 104px; min-height: 32px"
-          @input="emit('rate', ($event.target as HTMLInputElement).value)"
-          @change="commitRate"
-        >
+          size="xs"
+          class="w-32"
+          @update:model-value="emit('rate', $event)"
+          @commit="commitRate"
+        />
       </label>
       <template v-if="isRateChanged">
         <span>Rate card {{ peso(cardRate) }}</span>

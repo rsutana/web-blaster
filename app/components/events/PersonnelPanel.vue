@@ -92,7 +92,7 @@ const estimate = computed(() => {
   const allowance = form.allowance_mode === 'per_day' ? (Number(form.allowance_amount) || 0) * days.value : (Number(form.allowance_amount) || 0)
   return { base, allowance, total: base + allowance }
 })
-const rateLabel = computed(() => ({ day: 'Rate (₱ / day)', hour: 'Rate (₱ / hour)', flat: 'Flat (₱ / event)' } as Record<string, string>)[form.rate_type] ?? 'Rate')
+const rateLabel = computed(() => ({ day: 'Rate / day', hour: 'Rate / hour', flat: 'Flat / event' } as Record<string, string>)[form.rate_type] ?? 'Rate')
 
 async function save() {
   busy.value = true
@@ -362,16 +362,15 @@ async function save() {
         name="rate-type"
         :options="[{ value: 'flat', label: 'Flat / event' }, { value: 'day', label: 'Per day' }, { value: 'hour', label: 'Per hour' }]"
       />
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <UiField
           :label="rateLabel"
           :error="errors.rate"
         >
-          <input
+          <UiMoneyInput
             v-model="form.rate"
-            inputmode="decimal"
-            class="ctl"
-          >
+            :error="!!errors.rate"
+          />
         </UiField>
         <UiField label="Regular hrs / day">
           <input
@@ -381,13 +380,11 @@ async function save() {
             :disabled="form.rate_type === 'flat'"
           >
         </UiField>
-        <UiField label="OT (₱ / hour)">
-          <input
+        <UiField label="OT / hour">
+          <UiMoneyInput
             v-model="form.ot_rate"
-            inputmode="decimal"
-            class="ctl"
             :disabled="form.rate_type === 'flat'"
-          >
+          />
         </UiField>
       </div>
     </UiFormSection>
@@ -417,14 +414,12 @@ async function save() {
 
       <div class="grid grid-cols-2 gap-3">
         <UiField
-          label="Allowance (₱)"
+          label="Allowance"
           optional
         >
-          <input
+          <UiMoneyInput
             v-model="form.allowance_amount"
-            inputmode="decimal"
-            class="ctl"
-          >
+          />
         </UiField>
         <UiField label="Allowance is">
           <select

@@ -50,7 +50,7 @@ async function save(again = false) {
   busy.value = true
   errors.value = {}
   const fd = new FormData()
-  for (const [k, v] of Object.entries({ ...form, quantity: Math.max(1, Number(form.quantity) || 1), cost: String(form.cost).replace(/[^0-9.]/g, '') })) {
+  for (const [k, v] of Object.entries({ ...form, quantity: Math.max(1, Number(form.quantity) || 1) })) {
     if (k === 'cost' && !canSeeRates.value) {
       continue
     }
@@ -238,17 +238,16 @@ async function save(again = false) {
     </fieldset>
     <UiField
       v-if="canSeeRates"
-      label="Rental cost (₱)"
+      label="Rental cost"
       optional
       help="What we pay the owner for this rental. Shows in the event's cost overview."
       :error="errors.cost"
     >
-      <input
+      <UiMoneyInput
         v-model="form.cost"
-        inputmode="decimal"
-        class="ctl"
         placeholder="e.g. 18,000"
-      >
+        :error="!!errors.cost"
+      />
     </UiField>
     <UiField
       label="Notes"

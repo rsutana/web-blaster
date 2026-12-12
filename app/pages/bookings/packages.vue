@@ -204,16 +204,15 @@ function addItem(p: Row) {
               >
               <span class="badge flex-none bg-[#ECEEF1] text-[#3B3F47]">{{ plural(p.usage_count, 'booking') }}</span>
             </div>
-            <label class="flex items-center gap-2 text-sm">₱
-              <input
+            <label class="flex items-center gap-2 text-sm">
+              <UiMoneyInput
                 v-model="p.price_per_day"
-                inputmode="numeric"
                 aria-label="Price per day"
-                class="ctl ctl-sm"
-                style="width: 120px; font-size: 20px; font-weight: 700"
                 :disabled="!editable"
-                @input="touch"
-              > per day
+                size="lg"
+                class="w-40"
+                @update:model-value="touch"
+              /> per day
             </label>
             <ul
               class="m-0 flex list-none flex-col p-0 text-sm"
@@ -413,16 +412,15 @@ function addItem(p: Row) {
                   {{ c.free_today }}
                 </td>
                 <td data-label="Daily rate">
-                  <label class="flex items-center gap-1">₱
-                    <input
+                  <label class="flex items-center gap-1">
+                    <UiMoneyInput
                       v-model="c.daily_rate"
-                      inputmode="numeric"
-                      class="ctl ctl-sm"
-                      style="width: 100px"
                       :aria-label="`${c.name} daily rate`"
                       :disabled="!editable"
-                      @input="touch"
-                    ></label>
+                      size="sm"
+                      class="w-32"
+                      @update:model-value="touch"
+                    /></label>
                 </td>
               </tr>
             </tbody>
@@ -442,16 +440,15 @@ function addItem(p: Row) {
           class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F2] px-5 py-3"
         >
           <span><b>{{ s.name }}</b><span class="block text-[13px] text-[#565B66]">{{ s.note }}</span></span>
-          <label class="flex items-center gap-1">₱
-            <input
+          <label class="flex items-center gap-1">
+            <UiMoneyInput
               v-model="s.rate"
-              inputmode="numeric"
-              class="ctl ctl-sm"
-              style="width: 110px"
               :aria-label="`${s.name} rate`"
               :disabled="!editable"
-              @input="touch"
-            ></label>
+              size="sm"
+              class="w-32"
+              @update:model-value="touch"
+            /></label>
         </div>
       </section>
     </template>
