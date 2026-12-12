@@ -88,7 +88,7 @@ function saveQuote() {
         lines: lines.value.map(l => ({ id: l.id, description: l.description, note: l.note, unit_rate: lineRate(l, rateCard.value), qty: l.qty, package_id: l.package_id ?? null, equipment_class_id: l.equipment_class_id ?? null, service_rate_id: l.service_rate_id ?? null })),
         discount_pct: Math.min(100, Math.max(0, Number(discount.value) || 0)),
         is_vat_enabled: vat.value,
-        surcharges: surcharges.value.map(s => ({ kind: s.kind, is_enabled: s.is_enabled, quantity: Number(s.quantity) || 1 }))
+        surcharges: surcharges.value.map(s => (s.is_enabled ? { id: s.id, is_enabled: true, quantity: s.quantity, rate: s.rate, note: s.note } : { id: s.id, is_enabled: false }))
       })
       hydrate(res.data)
     } catch (e) {
@@ -101,6 +101,11 @@ function saveQuote() {
 
 function qty(l: Row, delta: number) {
   l.qty = Math.max(1, l.qty + delta)
+  saveQuote()
+}
+
+function editSurcharge(s: Row, patch: Row) {
+  Object.assign(s, patch)
   saveQuote()
 }
 
@@ -520,37 +525,30 @@ const CONTRACT_GROUPS = [
                 @change="saveQuote"
               >% off equipment &amp; services
             </label>
-            <h3 class="h-section mt-1 mb-0 text-lg">
-              Add-ons &amp; surcharges
-            </h3>
-            <template
+            <div class="mt-1 flex items-baseline justify-between gap-2">
+              <h3 class="h-section m-0 text-lg">
+                Add-ons &amp; surcharges
+              </h3>
+              <NuxtLink
+                v-if="can('book', 'edit')"
+                to="/settings/surcharges"
+                class="text-sm font-semibold whitespace-nowrap"
+              >Edit list</NuxtLink>
+            </div>
+            <BookingsSurchargeRow
               v-for="s in surcharges"
-              :key="s.kind"
+              :key="s.id"
+              :item="s"
+              :editable="canEdit"
+              :rate-editable="canEditRates"
+              @change="editSurcharge(s, $event)"
+            />
+            <p
+              v-if="b.is_signed && canEdit"
+              class="m-0 text-[13px] text-[#565B66]"
             >
-              <label class="flex min-h-10 cursor-pointer items-start gap-2.5 text-sm">
-                <input
-                  v-model="s.is_enabled"
-                  type="checkbox"
-                  class="mt-0.5 size-5 flex-none accent-[#2F5596]"
-                  :disabled="!canEdit"
-                  @change="saveQuote"
-                >
-                <span class="flex-1"><b>{{ s.label }}</b><span class="block text-[13px] text-[#565B66]">{{ s.note }}</span></span>
-                <span class="font-bold whitespace-nowrap">{{ peso(s.amount) }}</span>
-              </label>
-              <label
-                v-if="s.is_enabled && (s.kind === 'overtime' || s.kind === 'extra_day')"
-                class="flex items-center gap-2 pl-[30px] text-sm"
-              >{{ s.kind === 'overtime' ? 'OT hours' : 'Extra days' }}
-                <input
-                  v-model="s.quantity"
-                  inputmode="numeric"
-                  class="ctl ctl-sm"
-                  style="width: 60px; min-height: 36px"
-                  @change="saveQuote"
-                >
-              </label>
-            </template>
+              Contract signed. Add-on prices are locked.
+            </p>
             <label class="flex min-h-10 cursor-pointer items-center gap-2.5 border-t border-[#EEF0F2] pt-2 text-sm">
               <input
                 v-model="vat"
@@ -733,10 +731,12 @@ const CONTRACT_GROUPS = [
               </button>
             </p>
             <ul class="m-0 flex flex-col gap-1 pl-4 text-[#3B3F47]">
-              <li>Rush fee if confirmed less than 14 days before the event.</li>
-              <li>Overtime per hour after the agreed load-out.</li>
-              <li>Holiday surcharge on regular / special non-working holidays.</li>
-              <li>Extra days at 50% of the package rate per day.</li>
+              <li
+                v-for="s in (b.quote.surcharges as Row[])"
+                :key="s.id"
+              >
+                {{ s.label }}: {{ surchargeRate(s) }}{{ s.note ? ` · ${s.note}` : '' }}
+              </li>
               <li v-if="b.is_deposit_required">
                 {{ num(b.deposit_pct) }}% deposit locks the date; balance due {{ b.payment_due_note }}.
               </li>

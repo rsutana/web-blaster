@@ -155,7 +155,7 @@ const surcharges = computed(() => (snap.value.surcharges ?? []).filter((s: Row) 
               </tr>
               <tr
                 v-for="s in surcharges"
-                :key="s.kind"
+                :key="s.id ?? s.kind"
                 class="border-b border-[#EEF0F2]"
               >
                 <td class="py-2.5">
@@ -167,7 +167,9 @@ const surcharges = computed(() => (snap.value.surcharges ?? []).filter((s: Row) 
                   </div>
                 </td><td class="py-2.5 text-right">
                   {{ s.quantity ?? '' }}
-                </td><td class="py-2.5 text-right" /><td class="py-2.5 text-right">
+                </td><td class="py-2.5 text-right">
+                  {{ s.unit ? peso(s.unit, true) : '' }}
+                </td><td class="py-2.5 text-right">
                   {{ peso(s.amount, true) }}
                 </td>
               </tr>

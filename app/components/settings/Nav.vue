@@ -1,13 +1,22 @@
 <script setup lang="ts">
 const route = useRoute()
+const { can } = useAuthUser()
+/** Each page needs edit access to its module; the rest stay off the menu. */
 const GROUPS = [
   {
     heading: 'Events',
     items: [
-      { to: '/settings/event-types', label: 'Event types', icon: 'i-lucide-tags' }
+      { to: '/settings/event-types', label: 'Event types', icon: 'i-lucide-tags', module: 'events' }
+    ]
+  },
+  {
+    heading: 'Quotations',
+    items: [
+      { to: '/settings/surcharges', label: 'Add-ons & surcharges', icon: 'i-lucide-badge-plus', module: 'book' }
     ]
   }
 ]
+const groups = computed(() => GROUPS.map(g => ({ ...g, items: g.items.filter(i => can(i.module, 'edit')) })).filter(g => g.items.length))
 const active = (to: string) => route.path === to || route.path.startsWith(to + '/')
 </script>
 
@@ -17,7 +26,7 @@ const active = (to: string) => route.path === to || route.path.startsWith(to + '
     class="flex flex-col gap-5 rounded-xl bg-white p-3.5 ring-1 ring-[#DADDE3]"
   >
     <div
-      v-for="g in GROUPS"
+      v-for="g in groups"
       :key="g.heading"
       class="flex flex-col gap-1"
     >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import type { Row } from '~/types/api'
 
 definePageMeta({ module: 'events', level: 'edit', title: 'Event types' })
@@ -18,12 +19,15 @@ async function load() {
 }
 onMounted(() => load().catch(fail))
 
-async function patch(t: Row, body: Row) {
+/** Saves one change. False means it failed and the list was reloaded. */
+async function patch(t: Row, body: Row): Promise<boolean> {
   try {
     Object.assign(t, (await api.patch<{ data: Row }>(`/event-types/${t.id}`, body)).data)
+    return true
   } catch (e) {
     fail(e)
     await load()
+    return false
   }
 }
 
@@ -37,21 +41,21 @@ function rename(t: Row, e: Event) {
   patch(t, { label })
 }
 
-async function move(i: number, dir: -1 | 1) {
-  const list = [...types.value]
-  ;[list[i], list[i + dir]] = [list[i + dir]!, list[i]!]
-  types.value = list
+/** Saves the new position of every row that moved, stopping at the first failure. */
+async function saveOrder(): Promise<boolean> {
   busy.value = true
   try {
-    for (const [idx, t] of list.entries()) {
-      if (t.sort !== idx + 1) {
-        await patch(t, { sort: idx + 1 })
+    for (const [i, t] of types.value.entries()) {
+      if (t.sort !== i + 1 && !(await patch(t, { sort: i + 1 }))) {
+        return false
       }
     }
+    return true
   } finally {
     busy.value = false
   }
 }
+const { row, step, announcement } = useSortableRows(types as Ref<(Row & { id: number })[]>, saveOrder, () => busy.value)
 
 function onAdded(t: Row) {
   types.value.push(t)
@@ -78,7 +82,7 @@ async function remove(t: Row) {
     <div class="flex min-w-0 flex-[999_1_480px] flex-col gap-6">
       <UiPageHeader
         title="Event types"
-        subtitle="The choices in the event form, in this order. Turn one off to hide it from new events; events that use it keep it."
+        subtitle="The choices in the event form, in this order. Drag a row to move it. Turn one off to hide it from new events; events that use it keep it."
       >
         <template #actions>
           <button
@@ -120,8 +124,8 @@ async function remove(t: Row) {
           >
             <thead>
               <tr>
-                <th class="w-12">
-                  #
+                <th class="w-16">
+                  Order
                 </th>
                 <th>Name</th>
                 <th>Shown in form</th>
@@ -133,13 +137,18 @@ async function remove(t: Row) {
               <tr
                 v-for="(t, i) in types"
                 :key="t.id"
+                v-bind="row(i)"
                 :class="{ 'opacity-60': !t.is_active }"
               >
                 <td
-                  data-label="Order"
-                  class="font-mono text-[13px] text-[#565B66]"
+                  data-cell="select"
+                  class="w-16"
                 >
-                  {{ i + 1 }}
+                  <SettingsDragHandle
+                    :label="t.label"
+                    :position="i + 1"
+                    @step="(dir, handle) => step(i, dir, handle)"
+                  />
                 </td>
                 <td data-cell="title">
                   <input
@@ -152,17 +161,14 @@ async function remove(t: Row) {
                   >
                 </td>
                 <td data-label="Shown in form">
-                  <label
-                    class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm"
+                  <USwitch
+                    :model-value="t.is_active"
+                    :label="t.is_active ? 'On' : 'Off'"
+                    :aria-label="`Show ${t.label} in the event form`"
                     :title="t.is_active ? 'Shown in the event form' : 'Hidden from new events'"
-                  >
-                    <input
-                      type="checkbox"
-                      :checked="t.is_active"
-                      :aria-label="`Show ${t.label} in the event form`"
-                      @change="patch(t, { is_active: ($event.target as HTMLInputElement).checked })"
-                    >{{ t.is_active ? 'On' : 'Off' }}
-                  </label>
+                    class="min-h-10 items-center"
+                    @update:model-value="patch(t, { is_active: $event })"
+                  />
                 </td>
                 <td data-label="Used by">
                   {{ t.events_count ?? 0 }} {{ t.events_count === 1 ? 'event' : 'events' }}
@@ -172,32 +178,6 @@ async function remove(t: Row) {
                   class="text-right"
                 >
                   <div class="inline-flex gap-1.5">
-                    <button
-                      type="button"
-                      class="btn btn-secondary btn-sm px-2"
-                      :disabled="busy || i === 0"
-                      :aria-label="`Move ${t.label} up`"
-                      title="Move up"
-                      @click="move(i, -1)"
-                    >
-                      <UIcon
-                        name="i-lucide-arrow-up"
-                        class="size-4"
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-secondary btn-sm px-2"
-                      :disabled="busy || i === types.length - 1"
-                      :aria-label="`Move ${t.label} down`"
-                      title="Move down"
-                      @click="move(i, 1)"
-                    >
-                      <UIcon
-                        name="i-lucide-arrow-down"
-                        class="size-4"
-                      />
-                    </button>
                     <button
                       type="button"
                       class="btn btn-secondary btn-sm px-2"
@@ -216,6 +196,12 @@ async function remove(t: Row) {
               </tr>
             </tbody>
           </table>
+          <p
+            class="sr-only"
+            aria-live="polite"
+          >
+            {{ announcement }}
+          </p>
         </div>
       </section>
     </div>
