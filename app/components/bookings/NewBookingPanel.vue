@@ -14,13 +14,19 @@ const lines = ref<Row[]>([])
 const rateOptions = computed(() => rateCardOptions(rateCard.value))
 const subtotal = computed(() => lines.value.reduce((sum, l) => sum + lineRate(l, rateCard.value) * l.qty, 0))
 const blank = () => ({
-  client_id: '' as number | string, name: '', event_type_id: '' as number | string, contact_name: '', contact_mobile: '',
+  client_id: undefined as number | undefined, name: '', event_type_id: '' as number | string, contact_name: '', contact_mobile: '',
   start_date: '', end_date: '', call_time: '06:00', show_time: '', egress_time: '23:00',
   venue_name: '', venue_city: '', hall_room: '', loading_notes: '', crew_notes: '',
   terms: 'deposit' as 'deposit' | 'after', deposit_pct: '50', payment_due_days: '7'
 })
 const form = reactive(blank())
 const typeOptions = computed(() => eventTypes.value.filter(t => t.is_active))
+const clientOptions = computed(() => clients.value.map(c => ({
+  value: c.id as number,
+  label: c.name as string,
+  description: [c.type_label, c.city, c.contact_name].filter(Boolean).join(' · '),
+  mobile: c.mobile as string | null
+})))
 const days = computed(() => {
   if (!form.start_date || !form.end_date) {
     return 0
@@ -48,8 +54,9 @@ watch(open, async (v) => {
   }
 })
 
-function pickClient() {
-  const c = clients.value.find(x => x.id === Number(form.client_id))
+function pickClient(id: number | undefined) {
+  form.client_id = id
+  const c = clients.value.find(x => x.id === id)
   if (c) {
     form.contact_name = [c.contact_name, c.contact_position ? `(${c.contact_position})` : ''].filter(Boolean).join(' ')
     form.contact_mobile = c.mobile ?? ''
@@ -174,26 +181,27 @@ async function save() {
         label="Client *"
         :error="errors.client_id"
       >
-        <select
-          v-model="form.client_id"
-          class="ctl"
-          :class="{ 'ctl-error': errors.client_id }"
-          @change="pickClient"
+        <USelectMenu
+          :model-value="form.client_id"
+          :items="clientOptions"
+          value-key="value"
+          :filter-fields="['label', 'description', 'mobile']"
+          :search-input="{ placeholder: 'Search name, city, contact or mobile…', icon: 'i-lucide-search' }"
+          icon="i-lucide-user-round"
+          placeholder="Choose a client…"
+          :color="errors.client_id ? 'error' : 'primary'"
+          :highlight="!!errors.client_id"
+          size="lg"
+          class="min-h-11 w-full font-normal md:text-base"
+          :content="{ align: 'start' }"
+          :ui="{ content: 'min-w-72', itemDescription: 'text-xs' }"
+          aria-label="Client"
+          @update:model-value="pickClient"
         >
-          <option
-            value=""
-            disabled
-          >
-            Choose a client…
-          </option>
-          <option
-            v-for="c in clients"
-            :key="c.id"
-            :value="c.id"
-          >
-            {{ c.name }}
-          </option>
-        </select>
+          <template #empty>
+            {{ clients.length ? 'No clients match. Add one under Clients.' : 'No active clients yet. Add one under Clients.' }}
+          </template>
+        </USelectMenu>
       </UiField>
       <UiField
         label="Event name *"
