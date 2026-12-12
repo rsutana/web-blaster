@@ -246,6 +246,20 @@ async function toggleMilestone(m: Row) {
   }
 }
 
+/** The ocular inspection can be set to any day up to the event day. */
+async function moveMilestone(m: Row, date: string) {
+  if (!date || date === m.sort_date) {
+    return
+  }
+  try {
+    await api.patch(`/milestones/${m.id}`, { due_on: date })
+    await load()
+    notify(`${m.label} moved to ${shortDate(date)}.`)
+  } catch (e) {
+    fail(e)
+  }
+}
+
 async function addMilestone() {
   if (!milestone.label.trim()) {
     return
@@ -884,10 +898,18 @@ const CONTRACT_GROUPS = [
                 class="w-0.5 flex-1 bg-[#DADDE3]"
               />
             </span>
-            <div class="pb-4">
+            <div class="min-w-0 pb-4">
               <b>{{ m.label }}</b><div class="text-[13px] text-[#565B66]">
                 {{ m.note }}
               </div>
+              <UiDatePicker
+                v-if="m.kind === 'ocular' && canEdit && !m.is_done"
+                :model-value="m.sort_date"
+                :max="b.start_date"
+                :aria-label="`${m.label} date`"
+                class="mt-2 max-w-[240px]"
+                @update:model-value="moveMilestone(m, $event)"
+              />
             </div>
           </li>
         </ol>
