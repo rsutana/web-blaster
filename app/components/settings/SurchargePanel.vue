@@ -81,41 +81,11 @@ async function save() {
       <legend class="mb-1.5 text-sm font-semibold">
         How it is charged
       </legend>
-      <div class="grid gap-2 sm:grid-cols-2">
-        <label
-          v-for="o in SURCHARGE_PRICING"
-          :key="o.value"
-          class="flex min-h-16 cursor-pointer items-start gap-2.5 rounded-lg border-2 p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#2F5596]"
-          :class="form.pricing === o.value ? 'border-[#2F5596] bg-[#F3F6FB]' : 'border-[#DADDE3] bg-white hover:border-[#9AA0AB]'"
-        >
-          <input
-            v-model="form.pricing"
-            type="radio"
-            name="surcharge-pricing"
-            :value="o.value"
-            class="sr-only"
-          >
-          <span
-            aria-hidden="true"
-            class="flex size-9 flex-none items-center justify-center rounded-full border"
-            :class="form.pricing === o.value ? 'border-[#2F5596] bg-[#2F5596] text-white' : 'border-[#DADDE3] text-[#3B3F47]'"
-          >
-            <UIcon
-              :name="o.icon"
-              class="size-[18px]"
-            />
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <b class="text-[15px] leading-tight">{{ o.label }}</b>
-            <span class="text-xs leading-snug text-[#565B66]">{{ o.hint }}</span>
-          </span>
-          <span
-            aria-hidden="true"
-            class="size-[18px] flex-none rounded-full bg-white"
-            :class="form.pricing === o.value ? 'border-[5px] border-[#2F5596]' : 'border-2 border-[#B9BEC7]'"
-          />
-        </label>
-      </div>
+      <UiRadioCards
+        v-model="form.pricing"
+        name="surcharge-pricing"
+        :options="SURCHARGE_PRICING"
+      />
       <p
         v-if="errors.pricing"
         role="alert"

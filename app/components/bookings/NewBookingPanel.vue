@@ -370,10 +370,10 @@ async function save() {
     </UiFormSection>
 
     <UiFormSection title="Payment terms">
-      <UiSegmented
+      <UiRadioCards
         v-model="form.terms"
         name="payment-terms"
-        :options="[{ value: 'deposit', label: 'Deposit locks the date' }, { value: 'after', label: 'Pay after the event' }]"
+        :options="[{ value: 'deposit', label: 'Deposit locks the date', icon: 'i-lucide-lock' }, { value: 'after', label: 'Pay after the event', icon: 'i-lucide-calendar-clock' }]"
       />
       <div class="grid grid-cols-2 gap-3">
         <UiField

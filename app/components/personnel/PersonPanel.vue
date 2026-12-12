@@ -194,10 +194,15 @@ function onDeleted(p: Row, reason: string) {
         <legend class="mb-1.5 text-sm font-semibold">
           Pay schedule *
         </legend>
-        <UiSegmented
+        <UiRadioCards
           v-model="form.pay_schedule"
           name="schedule"
-          :options="[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'semi_monthly', label: '15 days' }, { value: 'monthly', label: 'Monthly' }]"
+          :options="[
+            { value: 'daily', label: 'Daily', icon: 'i-lucide-sun' },
+            { value: 'weekly', label: 'Weekly', icon: 'i-lucide-calendar-range' },
+            { value: 'semi_monthly', label: '15 days', icon: 'i-lucide-calendar-days' },
+            { value: 'monthly', label: 'Monthly', icon: 'i-lucide-calendar' }
+          ]"
         />
         <span
           v-if="isEdit"

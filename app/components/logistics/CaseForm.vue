@@ -9,7 +9,12 @@ const props = defineProps<{ name?: string }>()
 const api = useApi()
 const { notify, success, fail } = useNotify()
 
-const TYPES = [{ value: 'road_case', label: 'Road case' }, { value: 'box', label: 'Box' }, { value: 'rack', label: 'Rack' }, { value: 'bag', label: 'Bag' }]
+const TYPES = [
+  { value: 'road_case', label: 'Road case', icon: 'i-lucide-briefcase' },
+  { value: 'box', label: 'Box', icon: 'i-lucide-package' },
+  { value: 'rack', label: 'Rack', icon: 'i-lucide-server' },
+  { value: 'bag', label: 'Bag', icon: 'i-lucide-backpack' }
+]
 const blank = () => ({ name: props.name ?? '', type: 'road_case', notes: '' })
 const form = reactive(blank())
 /** Items scanned in so far, packed into the case when it's saved. */
@@ -110,7 +115,7 @@ defineExpose({ save, reset, canSave, busy })
       <legend class="mb-1.5 text-sm font-semibold">
         Type
       </legend>
-      <UiSegmented
+      <UiRadioCards
         v-model="form.type"
         name="case-type"
         :options="TYPES"

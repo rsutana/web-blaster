@@ -192,10 +192,10 @@ const whereNow = computed(() => {
       <legend class="mb-1.5 text-sm font-semibold">
         What are you adding?
       </legend>
-      <UiSegmented
+      <UiRadioCards
         v-model="kind"
         name="kind"
-        :options="[{ value: 'item', label: 'Single item' }, { value: 'case', label: 'Case or box' }]"
+        :options="[{ value: 'item', label: 'Single item', icon: 'i-lucide-speaker' }, { value: 'case', label: 'Case or box', icon: 'i-lucide-boxes' }]"
       />
       <span class="help">{{ kind === 'case' ? 'A flight case, box, rack or bag with its own QR. Items packed in it keep their own IDs, and scanning the case moves everything inside.' : 'Gear tracked on its own, like a speaker, a mixer or one LED par.' }}</span>
     </fieldset>
@@ -357,10 +357,11 @@ const whereNow = computed(() => {
           <legend class="mb-1.5 text-sm font-semibold">
             Condition
           </legend>
-          <UiSegmented
+          <UiRadioCards
             v-model="form.condition"
             name="condition"
-            :options="[{ value: 'good', label: isEdit ? 'Good' : 'New / good' }, { value: 'minor_wear', label: 'Minor wear' }, { value: 'needs_repair', label: 'Needs repair' }]"
+            is-tiles
+            :options="[{ value: 'good', label: isEdit ? 'Good' : 'New / good', icon: 'i-lucide-circle-check' }, { value: 'minor_wear', label: 'Minor wear', icon: 'i-lucide-triangle-alert' }, { value: 'needs_repair', label: 'Needs repair', icon: 'i-lucide-wrench' }]"
           />
         </fieldset>
       </UiFormSection>

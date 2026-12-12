@@ -230,10 +230,10 @@ async function remove(v: Row) {
         <legend class="mb-1.5 text-sm font-semibold">
           Owned or hired
         </legend>
-        <UiSegmented
+        <UiRadioCards
           v-model="form.ownership"
           name="ownership"
-          :options="[{ value: 'owned', label: 'Ours' }, { value: 'hired', label: 'Hired' }]"
+          :options="[{ value: 'owned', label: 'Ours', icon: 'i-lucide-warehouse' }, { value: 'hired', label: 'Hired', icon: 'i-lucide-handshake' }]"
         />
       </fieldset>
       <UiField

@@ -390,10 +390,10 @@ async function save() {
       <legend class="mb-1.5 text-sm font-semibold">
         Driver
       </legend>
-      <UiSegmented
+      <UiRadioCards
         v-model="form.driverKind"
         name="driver-kind"
-        :options="[{ value: 'crew', label: 'Our driver' }, { value: 'outside', label: 'Outside driver' }]"
+        :options="[{ value: 'crew', label: 'Our driver', icon: 'i-lucide-user-round' }, { value: 'outside', label: 'Outside driver', icon: 'i-lucide-id-card' }]"
       />
       <USelectMenu
         v-if="form.driverKind === 'crew'"
