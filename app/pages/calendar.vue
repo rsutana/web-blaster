@@ -14,6 +14,7 @@ const today = ref(todayIso())
 const entries = ref<Row[]>([])
 const loading = ref(true)
 const view = ref<'month' | 'timeline'>('month')
+const show = ref('all')
 /** Phones show a compact month and list the picked day's bookings under it. */
 const picked = ref(1)
 const open = ref(false)
@@ -56,7 +57,43 @@ const cells = computed(() => {
   }
   return out
 })
-const on = (day: number) => entries.value.filter(e => e.start <= iso(day) && e.end >= iso(day))
+/**
+ * A booking and its event are one entry. "Events" shows it with the event's own code, status and dates,
+ * which can fall in a different month than the booking's.
+ */
+const byFilter = computed<Record<string, Row[]>>(() => {
+  const inMonth = (e: Row) => e.start <= iso(dim.value) && e.end >= iso(1)
+  return {
+    all: entries.value.filter(inMonth),
+    booking: entries.value.filter(e => e.booking_id && inMonth(e)),
+    event: entries.value.filter(e => e.event).map(e => ({ ...e, ...e.event, is_event: true })).filter(inMonth)
+  }
+})
+const visible = computed(() => byFilter.value[show.value]!)
+const tabs = computed(() => [['all', 'All'], ['booking', 'Bookings'], ['event', 'Events']].map(([key, label]) => ({
+  key: key!,
+  label: label!,
+  count: loading.value ? undefined : byFilter.value[key!]!.length
+})))
+const KIND = {
+  booking: { label: 'Booking', icon: 'i-lucide-clipboard-list' },
+  event: { label: 'Event', icon: 'i-lucide-calendar' }
+}
+const kindOf = (e: Row) => e.booking_id && !e.is_event ? KIND.booking : KIND.event
+const copy = computed(() => {
+  if (isCrew.value || show.value === 'event') {
+    return { noun: 'event', empty: 'No events' }
+  }
+  return show.value === 'booking' ? { noun: 'booking', empty: 'No bookings' } : { noun: 'item', empty: 'Nothing' }
+})
+const legend = computed(() => [
+  ['live', 'Ongoing'],
+  ['conf', show.value === 'event' ? 'Upcoming' : 'Confirmed'],
+  ['quote', show.value === 'event' ? 'Draft' : 'Quote / contract out'],
+  ['done', 'Completed'],
+  ['cancel', 'Cancelled']
+] as [string, string][])
+const on = (day: number) => visible.value.filter(e => e.start <= iso(day) && e.end >= iso(day))
 const span = (e: Row) => {
   const s = Math.max(1, e.start.slice(0, 7) < month.value ? 1 : Number(e.start.slice(8)))
   const en = Math.min(dim.value, e.end.slice(0, 7) > month.value ? dim.value : Number(e.end.slice(8)))
@@ -168,6 +205,12 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
             {{ monthLabel }}
           </h2>
         </div>
+        <UiFilterTabs
+          v-if="!isCrew"
+          v-model="show"
+          :items="tabs"
+          label="Show bookings or events"
+        />
         <div class="w-full @md:w-[220px]">
           <UiSegmented
             v-model="view"
@@ -201,7 +244,7 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
                 class="flex min-h-12 cursor-pointer flex-col items-center gap-1 rounded-md border-0 py-1"
                 :class="day === picked ? 'bg-[#E6ECF6]' : 'bg-transparent'"
                 :aria-pressed="day === picked"
-                :aria-label="`${dayLabel(day)}${loading ? '' : `, ${plural(on(day).length, 'booking')}`}`"
+                :aria-label="`${dayLabel(day)}${loading ? '' : `, ${plural(on(day).length, copy.noun)}`}`"
                 @click="picked = day"
               >
                 <span
@@ -257,7 +300,14 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
                     :style="{ background: CAL_STYLE[e.status]!.bd }"
                   />
                   <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5">
-                    <b class="truncate text-sm">{{ e.name }}</b>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <UIcon
+                        :name="kindOf(e).icon"
+                        class="size-4 flex-none text-[#565B66]"
+                      />
+                      <span class="sr-only">{{ kindOf(e).label }}:</span>
+                      <b class="truncate text-sm">{{ e.name }}</b>
+                    </span>
                     <span class="truncate text-[13px] text-[#565B66]">{{ e.client }} · {{ e.code }}</span>
                     <span class="text-[13px] text-[#565B66]">{{ e.dates_label }} · {{ e.stage_label }}</span>
                   </span>
@@ -272,7 +322,7 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
               v-else
               class="m-0 text-sm text-[#565B66]"
             >
-              Nothing booked on this day.
+              {{ copy.empty }} on this day.
             </p>
           </div>
         </div>
@@ -306,11 +356,17 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
                 v-for="e in loading ? [] : on(day)"
                 :key="e.key"
                 type="button"
-                class="cursor-pointer truncate rounded border px-1.5 py-1 text-left text-xs font-bold"
+                class="flex min-w-0 cursor-pointer items-center gap-1 rounded border px-1.5 py-1 text-left text-xs font-bold"
+                :title="`${kindOf(e).label}: ${e.name} · ${e.stage_label}`"
+                :aria-label="`${kindOf(e).label}: ${e.name} · ${e.stage_label}`"
                 :style="{ background: CAL_STYLE[e.status]!.bg, color: CAL_STYLE[e.status]!.fg, borderColor: CAL_STYLE[e.status]!.bd }"
                 @click="openEntry(e)"
               >
-                {{ e.name }}
+                <UIcon
+                  :name="kindOf(e).icon"
+                  class="size-3.5 flex-none"
+                />
+                <span class="truncate">{{ e.name }}</span>
               </button>
             </template>
           </div>
@@ -356,7 +412,7 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
             </div>
           </template>
           <div
-            v-for="e in loading ? [] : entries"
+            v-for="e in loading ? [] : visible"
             :key="e.key"
             class="grid grid-cols-1 items-center gap-y-1 @2xl:grid-cols-[220px_1fr]"
           >
@@ -365,7 +421,10 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
               class="min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 pr-2 text-left"
               @click="openEntry(e)"
             >
-              <b class="text-sm">{{ e.name }}</b><span class="block truncate text-xs text-[#565B66]">{{ e.client }} · {{ e.code }}</span><span class="block truncate text-xs text-[#565B66] @2xl:hidden">{{ e.dates_label }} · {{ e.stage_label }}</span>
+              <UIcon
+                :name="kindOf(e).icon"
+                class="mr-1.5 size-4 align-[-3px] text-[#565B66]"
+              /><span class="sr-only">{{ kindOf(e).label }}: </span><b class="text-sm">{{ e.name }}</b><span class="block truncate text-xs text-[#565B66]">{{ e.client }} · {{ e.code }}</span><span class="block truncate text-xs text-[#565B66] @2xl:hidden">{{ e.dates_label }} · {{ e.stage_label }}</span>
             </button>
             <div class="relative h-[34px] rounded bg-[#F2F3F5]">
               <span
@@ -377,7 +436,7 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
                 type="button"
                 class="absolute top-1 bottom-1 cursor-pointer truncate rounded border px-1.5 text-left text-xs font-bold"
                 :style="{ left: ((span(e).s - 1) / dim * 100) + '%', width: ((span(e).en - span(e).s + 1) / dim * 100) + '%', background: CAL_STYLE[e.status]!.bg, color: CAL_STYLE[e.status]!.fg, borderColor: CAL_STYLE[e.status]!.bd }"
-                :aria-label="`${e.name} · ${e.stage_label}`"
+                :aria-label="`${kindOf(e).label}: ${e.name} · ${e.stage_label}`"
                 @click="openEntry(e)"
               >
                 <span class="hidden @2xl:inline">{{ e.stage_label }}</span>
@@ -385,23 +444,33 @@ const TYPE: Record<string, { label: string, tone: Tone }> = {
             </div>
           </div>
           <p
-            v-if="!loading && !entries.length"
+            v-if="!loading && !visible.length"
             class="m-0 py-6 text-center text-sm text-[#565B66]"
           >
-            No bookings this month.
+            {{ copy.empty }} this month.
           </p>
         </div>
       </div>
 
       <div class="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#DADDE3] px-4 py-3 text-[13px] text-[#565B66]">
         <span
-          v-for="[k, l] in [['live', 'Ongoing'], ['conf', 'Confirmed'], ['quote', 'Quote / contract out'], ['done', 'Completed'], ['cancel', 'Cancelled']]"
+          v-for="[k, l] in legend"
           :key="k"
           class="flex items-center gap-1.5"
         ><span
           class="h-2.5 w-4 rounded-sm border"
           :style="{ background: CAL_STYLE[k]!.bg, borderColor: CAL_STYLE[k]!.bd }"
         />{{ l }}</span>
+        <template v-if="!isCrew">
+          <span
+            v-for="k in KIND"
+            :key="k.label"
+            class="flex items-center gap-1.5"
+          ><UIcon
+            :name="k.icon"
+            class="size-4"
+          />{{ k.label }}</span>
+        </template>
       </div>
     </section>
 
