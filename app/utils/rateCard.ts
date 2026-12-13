@@ -22,8 +22,8 @@ export function rateCardOptions(card: Row | null): RateOption[] {
   ]
 }
 
-/** Icon for each equipment category, shared by the rate-card pickers. */
-export const CATEGORY_ICONS: Record<string, string> = {
+/** Icon for each equipment category. */
+const CATEGORY_ICONS: Record<string, string> = {
   sound: 'i-lucide-speaker',
   lights: 'i-lucide-lightbulb',
   staging: 'i-lucide-layers',
@@ -31,6 +31,22 @@ export const CATEGORY_ICONS: Record<string, string> = {
   video: 'i-lucide-monitor',
   cables: 'i-lucide-cable',
   other: 'i-lucide-box'
+}
+
+/** Gear the category is too broad for: a console and a mic are both "sound". The first match wins, so "LED wall" stays a screen. */
+const NAME_ICONS: [RegExp, string][] = [
+  [/\bcables?\b/i, 'i-lucide-cable'],
+  [/\bprojectors?\b/i, 'i-lucide-projector'],
+  [/\b(led wall|tv|screen)\b/i, 'i-lucide-monitor'],
+  [/\b(consoles?|mixers?|controllers?)\b/i, 'i-lucide-sliders-vertical'],
+  [/\b(mics?|microphones?)\b/i, 'i-lucide-mic'],
+  [/\b(speakers?|subwoofers?|line array)\b/i, 'i-lucide-speaker'],
+  [/\b(lights?|moving heads?|par)\b/i, 'i-lucide-lightbulb']
+]
+
+/** Icon for a piece of equipment, by what its name says it is, else by its category. */
+export function gearIcon(name: string | null | undefined, category: string | null | undefined): string {
+  return NAME_ICONS.find(([pattern]) => pattern.test(name ?? ''))?.[1] ?? CATEGORY_ICONS[category ?? ''] ?? 'i-lucide-box'
 }
 
 /** "2 W. Mic, 1 Stand": what one case of a kind holds. */
@@ -43,7 +59,7 @@ export function casePieces(contents: Row[] | null | undefined): Row[] {
   return (contents ?? []).flatMap(c => Array.from({ length: c.count }, (_, n) => ({ key: `${c.equipment_class_id}-${n}`, equipment_class_id: c.equipment_class_id, name: c.name })))
 }
 
-/** Icon for a package item or quote line: a truck, a case, a crew role, a service, or the equipment's category. */
+/** Icon for a package item or quote line: a truck, a case, a crew role, a service, or the kind of equipment. */
 export function rateItemIcon(i: Row, card: Row | null): string {
   if (i.type === 'truck') {
     return 'i-lucide-truck'
@@ -60,8 +76,13 @@ export function rateItemIcon(i: Row, card: Row | null): string {
   if (i.service_rate_id) {
     return 'i-lucide-hand-helping'
   }
-  const category = i.category ?? card?.classes.find((c: Row) => c.id === i.equipment_class_id)?.category
-  return CATEGORY_ICONS[category] ?? 'i-lucide-box'
+  const gear = card?.classes.find((c: Row) => c.id === i.equipment_class_id)
+  return gearIcon(gear?.name ?? i.name ?? i.description, i.category ?? gear?.category)
+}
+
+/** Package contents as the API takes them. */
+export function packageItemsPayload(items: Row[]): Row[] {
+  return items.map(i => ({ type: i.type ?? 'class', equipment_class_id: i.equipment_class_id ?? null, case_kind_id: i.case_kind_id ?? null, vehicle_type: i.vehicle_type ?? null, crew_role: i.crew_role ?? null, count: i.count }))
 }
 
 /** How package contents are grouped on screen, whatever order lines were added in. Cases sit with equipment. */
@@ -98,7 +119,7 @@ export function rateCardMenuItems(card: Row | null) {
       ...card.classes.map((c: Row) => ({
         label: c.name,
         value: `c${c.id}`,
-        icon: CATEGORY_ICONS[c.category] ?? 'i-lucide-box',
+        icon: gearIcon(c.name, c.category),
         description: [`${peso(c.daily_rate)}/day`, c.owned != null ? `${c.free_today} of ${c.owned} free today` : ''].filter(Boolean).join(' · ')
       }))
     ],

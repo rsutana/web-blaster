@@ -1147,8 +1147,26 @@ async function undoRemove(u: Row) {
               class="size-5 flex-none"
               :class="isRowDone(r) ? 'text-[#1D6B3C]' : r.done > 0 ? 'text-[#A86F00]' : 'text-[#8A8F99]'"
             />
+            <span
+              aria-hidden="true"
+              class="flex size-9 flex-none items-center justify-center rounded-md bg-[#E6ECF6] text-[#244677]"
+            >
+              <UIcon
+                :name="gearIcon(r.label, r.category)"
+                class="size-5"
+              />
+            </span>
             <span class="min-w-0 flex-1">
               <b class="font-semibold">{{ r.label }}</b>
+              <span
+                v-if="r.cases?.length"
+                class="flex items-start gap-1 text-[13px] text-[#565B66]"
+              >
+                <UIcon
+                  name="i-lucide-package"
+                  class="mt-0.5 size-3.5 flex-none"
+                />Packed in {{ r.cases.join(', ') }}
+              </span>
               <span
                 v-if="!isRowDone(r)"
                 class="block text-[13px] text-[#B4121A]"
@@ -1175,7 +1193,25 @@ async function undoRemove(u: Row) {
               :key="i.code"
               class="flex items-center justify-between gap-2 py-1 text-[13px]"
             >
-              <span class="min-w-0 truncate"><span class="font-mono">{{ i.code }}</span><span class="text-[#565B66]"> · {{ i.name }}</span></span>
+              <span class="min-w-0">
+                <span class="flex items-center gap-1.5">
+                  <UIcon
+                    v-if="r.key === 'other'"
+                    :name="gearIcon(i.name, i.category)"
+                    class="size-4 flex-none text-[#244677]"
+                  />
+                  <span class="min-w-0 truncate"><span class="font-mono">{{ i.code }}</span><span class="text-[#565B66]"> · {{ i.name }}</span></span>
+                </span>
+                <span
+                  v-if="i.case_code"
+                  class="flex items-center gap-1 text-[#565B66]"
+                >
+                  <UIcon
+                    name="i-lucide-package"
+                    class="size-3.5 flex-none"
+                  /><span class="sr-only">Packed in</span><span class="font-mono whitespace-nowrap">{{ i.case_code }}</span>
+                </span>
+              </span>
               <span
                 class="flex flex-none items-center gap-1 font-semibold"
                 :class="i.where === 'pending' ? 'text-[#B4121A]' : i.where === 'this' || i.where === 'unloaded' ? 'text-[#1D6B3C]' : 'text-[#565B66]'"
@@ -1206,7 +1242,13 @@ async function undoRemove(u: Row) {
             :key="i.code"
             class="flex items-center justify-between gap-2 py-1 text-[13px]"
           >
-            <span class="min-w-0 truncate"><span class="font-mono">{{ i.code }}</span><span class="text-[#565B66]"> · {{ i.name }}</span></span>
+            <span class="flex min-w-0 items-center gap-1.5">
+              <UIcon
+                :name="gearIcon(i.name, i.category)"
+                class="size-4 flex-none text-[#244677]"
+              />
+              <span class="min-w-0 truncate"><span class="font-mono">{{ i.code }}</span><span class="text-[#565B66]"> · {{ i.name }}</span></span>
+            </span>
             <span class="flex-none text-[#565B66]">{{ whereLabel(i) }}</span>
           </span>
         </div>
