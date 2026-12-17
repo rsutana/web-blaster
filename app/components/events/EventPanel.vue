@@ -263,29 +263,17 @@ function onCancelled(ev: Row, impact: Row) {
     </UiFormSection>
 
     <UiFormSection title="Schedule">
+      <UiField
+        label="Event dates *"
+        :error="errors.start_date ?? errors.end_date"
+      >
+        <UiDateRangePicker
+          v-model:start="form.start_date"
+          v-model:end="form.end_date"
+          :error="!!(errors.start_date || errors.end_date)"
+        />
+      </UiField>
       <div class="grid grid-cols-2 gap-3">
-        <UiField
-          label="Start date *"
-          :error="errors.start_date"
-        >
-          <input
-            v-model="form.start_date"
-            type="date"
-            class="ctl"
-            :class="{ 'ctl-error': errors.start_date }"
-          >
-        </UiField>
-        <UiField
-          label="End date *"
-          :error="errors.end_date"
-        >
-          <input
-            v-model="form.end_date"
-            type="date"
-            class="ctl"
-            :class="{ 'ctl-error': errors.end_date }"
-          >
-        </UiField>
         <UiField label="Crew call time">
           <input
             v-model="form.call_time"

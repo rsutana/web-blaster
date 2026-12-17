@@ -86,11 +86,11 @@ async function confirm() {
       optional
       help="Just a reminder for you. They stay Inactive until you reactivate them."
     >
-      <input
+      <UiDatePicker
         v-model="back"
-        type="date"
-        class="ctl"
-      >
+        clearable
+        aria-label="Expected back"
+      />
     </UiField>
     <template #footer>
       <button

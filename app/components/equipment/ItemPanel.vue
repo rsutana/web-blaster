@@ -401,12 +401,15 @@ const whereNow = computed(() => {
               v-model="form.purchase_cost"
             />
           </UiField>
-          <UiField label="Purchase date">
-            <input
+          <UiField
+            label="Purchase date"
+            optional
+          >
+            <UiDatePicker
               v-model="form.purchase_date"
-              type="date"
-              class="ctl"
-            >
+              clearable
+              aria-label="Purchase date"
+            />
           </UiField>
         </div>
         <span class="help">For reference only. Not used in event totals, quotes or payroll yet.</span>

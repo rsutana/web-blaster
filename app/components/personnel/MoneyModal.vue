@@ -77,11 +77,10 @@ async function save() {
       </UiField>
       <div class="grid grid-cols-2 gap-3">
         <UiField label="Given on">
-          <input
+          <UiDatePicker
             v-model="form.given_on"
-            type="date"
-            class="ctl"
-          >
+            aria-label="Given on"
+          />
         </UiField>
         <UiField
           label="Reason"
@@ -140,11 +139,10 @@ async function save() {
           label="Date"
           help="Comes off the run that covers this date."
         >
-          <input
+          <UiDatePicker
             v-model="form.deducted_on"
-            type="date"
-            class="ctl"
-          >
+            aria-label="Deduction date"
+          />
         </UiField>
       </div>
     </template>

@@ -248,11 +248,12 @@ async function remove(d: Row) {
           optional
           :error="errors.license_expiry"
         >
-          <input
+          <UiDatePicker
             v-model="form.license_expiry"
-            type="date"
-            class="ctl"
-          >
+            clearable
+            :error="!!errors.license_expiry"
+            aria-label="License expiry"
+          />
         </UiField>
       </div>
       <UiField

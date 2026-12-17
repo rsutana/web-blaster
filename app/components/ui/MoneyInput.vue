@@ -9,9 +9,11 @@ const props = withDefaults(defineProps<{
   size?: 'xs' | 'sm' | 'md' | 'lg'
   error?: boolean
   isPercent?: boolean
+  /** Unit shown inside the field after the amount, e.g. "/ hour". With `isPercent` it replaces the % sign, so pass it whole: "% of package / day". */
+  suffix?: string
   /** Sizes the field; full width by default. */
   class?: string
-}>(), { modelValue: '', class: 'w-full', size: 'md', error: false, isPercent: false })
+}>(), { modelValue: '', class: 'w-full', size: 'md', error: false, isPercent: false, suffix: '' })
 /** `commit` fires once the person leaves a changed field or presses Enter, for pages that save right away. */
 const emit = defineEmits<{ 'update:modelValue': [value: string], 'commit': [value: string] }>()
 
@@ -95,6 +97,15 @@ function onBlur() {
   commit()
   text.value = tidy(text.value)
 }
+
+const after = computed(() => props.suffix || (props.isPercent ? '%' : ''))
+/** Keeps typed digits clear of the unit, however long it is. */
+const afterEl = ref<HTMLElement | null>(null)
+const padRight = ref<string | undefined>()
+watch([after, afterEl], async () => {
+  await nextTick()
+  padRight.value = afterEl.value ? `${afterEl.value.offsetWidth + 20}px` : undefined
+}, { immediate: true })
 </script>
 
 <template>
@@ -116,16 +127,18 @@ function onBlur() {
       autocomplete="off"
       class="ctl tabular-nums"
       :class="[SIZE[size], isPercent ? 'pr-8' : 'pl-7', { 'ctl-error': error }]"
+      :style="padRight ? { paddingRight: padRight } : undefined"
       @input="onInput"
       @focus="before = plain(text)"
       @keydown.enter="commit"
       @blur="onBlur"
     >
     <span
-      v-if="isPercent"
+      v-if="after"
+      ref="afterEl"
       aria-hidden="true"
-      class="pointer-events-none absolute right-3 text-[#565B66]"
-      :class="size === 'md' ? 'text-base' : 'text-sm'"
-    >%</span>
+      class="pointer-events-none absolute right-3 whitespace-nowrap text-[#565B66]"
+      :class="size === 'lg' ? 'text-lg' : size === 'md' ? 'text-base' : 'text-sm'"
+    >{{ after }}</span>
   </span>
 </template>

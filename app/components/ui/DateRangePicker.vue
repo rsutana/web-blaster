@@ -67,18 +67,25 @@ const short = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short
 const full = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const fmt = (d: DateValue, withYear: boolean) => (withYear ? full : short).format(d.toDate('UTC'))
 
+const compactShort = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const compactFull = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const compactFmt = (d: DateValue, withYear: boolean) => (withYear ? compactFull : compactShort).format(d.toDate('UTC'))
+
 const s = computed(() => toDate(start.value))
 const e = computed(() => toDate(end.value))
 const days = computed(() => (s.value && e.value ? e.value.compare(s.value) + 1 : 0))
-const label = computed(() => {
+function rangeLabel(format: typeof fmt) {
   if (!s.value || !e.value) {
     return ''
   }
   if (days.value === 1) {
-    return fmt(s.value, true)
+    return format(s.value, true)
   }
-  return `${fmt(s.value, s.value.year !== e.value.year)} → ${fmt(e.value, true)}`
-})
+  return `${format(s.value, s.value.year !== e.value.year)} → ${format(e.value, true)}`
+}
+const label = computed(() => rangeLabel(fmt))
+/** Without weekdays, so both dates stay readable on phones. */
+const compactLabel = computed(() => rangeLabel(compactFmt))
 const hint = computed(() => {
   if (draft.value.start && !draft.value.end) {
     return 'Now pick the last day (click the same day for a one-day event)'
@@ -94,7 +101,7 @@ const hint = computed(() => {
   >
     <button
       type="button"
-      class="ctl flex items-center gap-2.5 text-left"
+      class="ctl @container flex items-center gap-2.5 text-left"
       :class="{ 'ctl-error': props.error }"
     >
       <UIcon
@@ -102,9 +109,12 @@ const hint = computed(() => {
         class="size-5 shrink-0 text-ink-500"
       />
       <span
-        class="min-w-0 flex-1 truncate"
+        class="min-w-0 flex-1 @[380px]:truncate"
         :class="{ 'text-ink-500': !label }"
-      >{{ label || props.placeholder }}</span>
+      >
+        <template v-if="label"><span class="@[380px]:hidden">{{ compactLabel }}</span><span class="hidden @[380px]:inline">{{ label }}</span></template>
+        <template v-else>{{ props.placeholder }}</template>
+      </span>
       <span
         v-if="days"
         class="shrink-0 rounded-full bg-[#EEF1F5] px-2 py-0.5 text-[13px] font-semibold text-ink-600"

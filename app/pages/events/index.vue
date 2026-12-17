@@ -50,19 +50,42 @@ const matchQ = (e: Row) => {
 const matchM = (e: Row) => month.value === 'all' || e.month === month.value
 const tabTest = computed(() => TABS.find(t => t.key === tab.value)!.test)
 
+type SortKey = 'date' | 'status'
+const sort = ref<{ key: SortKey, dir: 'asc' | 'desc' } | null>(null)
+
+/** Cycles a column through ascending → descending → default order. */
+function toggleSort(key: SortKey) {
+  if (sort.value?.key !== key) sort.value = { key, dir: 'asc' }
+  else if (sort.value.dir === 'asc') sort.value = { key, dir: 'desc' }
+  else sort.value = null
+}
+
+const DEFAULT_ORDER = ['ongoing', 'upcoming', 'cancelled', 'draft', 'completed']
+const LIFECYCLE = ['draft', 'upcoming', 'ongoing', 'completed', 'cancelled']
+
+function compare(a: Row, b: Row) {
+  const s = sort.value
+  if (!s) {
+    return DEFAULT_ORDER.indexOf(a.display_status) - DEFAULT_ORDER.indexOf(b.display_status) || (a.display_status === 'completed' ? b.start_date.localeCompare(a.start_date) : a.start_date.localeCompare(b.start_date))
+  }
+  const sign = s.dir === 'asc' ? 1 : -1
+  if (s.key === 'date') {
+    return sign * (a.start_date.localeCompare(b.start_date) || (a.end_date ?? '').localeCompare(b.end_date ?? '')) || String(a.label).localeCompare(String(b.label))
+  }
+  return sign * (LIFECYCLE.indexOf(a.display_status) - LIFECYCLE.indexOf(b.display_status)) || a.start_date.localeCompare(b.start_date)
+}
+
 const rows = computed(() => events.value
   .filter(e => tabTest.value(e.display_status) && matchM(e) && matchQ(e))
-  .sort((a, b) => {
-    const order = ['ongoing', 'upcoming', 'cancelled', 'draft', 'completed']
-    return order.indexOf(a.display_status) - order.indexOf(b.display_status) || (a.display_status === 'completed' ? b.start_date.localeCompare(a.start_date) : a.start_date.localeCompare(b.start_date))
-  }))
+  .sort(compare))
 const tabs = computed(() => TABS.map(t => ({ key: t.key, label: t.label, count: events.value.filter(e => t.test(e.display_status) && matchM(e) && matchQ(e)).length })))
-const hasFilters = computed(() => !(tab.value === 'current' && month.value === 'all' && !query.value.trim()))
+const hasFilters = computed(() => !(tab.value === 'current' && month.value === 'all' && !query.value.trim() && !sort.value))
 
 function clear() {
   tab.value = 'all'
   month.value = 'all'
   query.value = ''
+  sort.value = null
 }
 
 function edit(e: Row) {
@@ -243,9 +266,12 @@ async function onCancelled(e: Row, impact: Row) {
               <th scope="col">
                 Event
               </th>
-              <th scope="col">
-                Dates
-              </th>
+              <UiSortHeader
+                label="Dates"
+                :active="sort?.key === 'date'"
+                :dir="sort?.dir ?? 'asc'"
+                @toggle="toggleSort('date')"
+              />
               <th scope="col">
                 Location
               </th>
@@ -262,9 +288,12 @@ async function onCancelled(e: Row, impact: Row) {
               >
                 Compensation
               </th>
-              <th scope="col">
-                Status
-              </th>
+              <UiSortHeader
+                label="Status"
+                :active="sort?.key === 'status'"
+                :dir="sort?.dir ?? 'asc'"
+                @toggle="toggleSort('status')"
+              />
               <th scope="col">
                 <span class="sr-only">Actions</span>
               </th>

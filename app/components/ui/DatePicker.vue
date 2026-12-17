@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { parseDate, type DateValue } from '@internationalized/date'
 
-/** Single-day picker: a field-styled button that opens a Nuxt UI calendar. The model is an ISO date (YYYY-MM-DD). */
+/**
+ * Single-day picker: a field-styled button that opens a Nuxt UI calendar. The model is an ISO date (YYYY-MM-DD).
+ * In narrow columns the weekday and chevron are dropped so the full date still fits.
+ */
 const model = defineModel<string>({ default: '' })
 const props = withDefaults(defineProps<{
   error?: boolean
@@ -39,8 +42,8 @@ function pick(v: unknown) {
   const d = v as DateValue | undefined
   if (d) {
     model.value = d.toString()
-    open.value = false
   }
+  open.value = false
 }
 
 function clear() {
@@ -48,8 +51,11 @@ function clear() {
   open.value = false
 }
 
-const fmt = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-const label = computed(() => (value.value ? fmt.format(value.value.toDate('UTC')) : ''))
+const weekdayFmt = new Intl.DateTimeFormat('en-PH', { weekday: 'short', timeZone: 'UTC' })
+const dayFmt = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const weekday = computed(() => (value.value ? weekdayFmt.format(value.value.toDate('UTC')) : ''))
+const day = computed(() => (value.value ? dayFmt.format(value.value.toDate('UTC')) : ''))
+const label = computed(() => (value.value ? `${weekday.value}, ${day.value}` : ''))
 </script>
 
 <template>
@@ -59,21 +65,24 @@ const label = computed(() => (value.value ? fmt.format(value.value.toDate('UTC')
   >
     <button
       type="button"
-      class="ctl flex items-center gap-2.5 text-left"
+      class="ctl @container flex items-center text-left"
       :class="{ 'ctl-error': props.error }"
       :aria-label="ariaLabel ? `${ariaLabel}: ${label || placeholder}` : undefined"
     >
       <UIcon
         name="i-lucide-calendar"
-        class="size-5 shrink-0 text-ink-500"
+        class="mr-2.5 size-5 shrink-0 text-ink-500"
       />
       <span
         class="min-w-0 flex-1 truncate"
         :class="{ 'text-ink-500': !label }"
-      >{{ label || placeholder }}</span>
+      ><span
+        v-if="label"
+        class="hidden @[200px]:inline"
+      >{{ weekday }}, </span>{{ day || placeholder }}</span>
       <UIcon
         name="i-lucide-chevron-down"
-        class="size-4 shrink-0 text-ink-500"
+        class="ml-2.5 hidden size-4 shrink-0 text-ink-500 @[200px]:block"
       />
     </button>
 

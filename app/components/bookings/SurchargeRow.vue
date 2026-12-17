@@ -52,26 +52,24 @@ function setQuantity(e: Event) {
       v-if="item.is_enabled && editable"
       class="flex flex-col gap-2 pl-[30px] text-sm"
     >
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label
+      <div class="flex items-center gap-3">
+        <UiMoneyInput
           v-if="rateEditable"
-          class="flex items-center gap-1.5"
-        >
-          <UiMoneyInput
-            v-model="rate"
-            :is-percent="item.pricing === 'package_pct'"
-            :aria-label="`${item.label} price`"
-            size="xs"
-            :class="item.pricing === 'package_pct' ? 'w-20' : 'w-32'"
-            @commit="setRate"
-          />{{ pricing.unit.replace(/^% /, '') }}</label>
+          v-model="rate"
+          :is-percent="item.pricing === 'package_pct'"
+          :suffix="pricing.short ?? pricing.unit"
+          :aria-label="`${item.label} price ${pricing.unit}`.trim()"
+          size="xs"
+          class="min-w-0 flex-1"
+          @commit="setRate"
+        />
         <span
           v-else
-          class="text-[#565B66]"
+          class="min-w-0 flex-1 text-[#565B66]"
         >{{ surchargeRate(item) }}</span>
         <label
           v-if="pricing.qty"
-          class="flex items-center gap-1.5"
+          class="flex flex-none items-center gap-1.5"
         >{{ pricing.qty }}
           <input
             :value="item.quantity"

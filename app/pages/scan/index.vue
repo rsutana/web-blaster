@@ -1142,19 +1142,54 @@ async function undoRemove(u: Row) {
           :open="!isRowDone(r) && r.items.length > 0"
         >
           <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
-            <UIcon
-              :name="isRowDone(r) ? 'i-lucide-circle-check' : r.done > 0 ? 'i-lucide-circle-dot-dashed' : 'i-lucide-circle-dashed'"
-              class="size-5 flex-none"
-              :class="isRowDone(r) ? 'text-[#1D6B3C]' : r.done > 0 ? 'text-[#A86F00]' : 'text-[#8A8F99]'"
-            />
             <span
-              aria-hidden="true"
-              class="flex size-9 flex-none items-center justify-center rounded-md bg-[#E6ECF6] text-[#244677]"
+              class="relative flex size-9 flex-none items-center justify-center"
+              :class="isRowDone(r) ? 'text-[#1D6B3C]' : r.done > 0 ? 'text-[#A86F00]' : 'text-[#8A8F99]'"
             >
+              <svg
+                viewBox="0 0 36 36"
+                aria-hidden="true"
+                class="absolute inset-0 size-9 -rotate-90"
+              >
+                <circle
+                  v-if="!isRowDone(r)"
+                  cx="18"
+                  cy="18"
+                  r="16.5"
+                  fill="none"
+                  stroke="#B9BEC7"
+                  stroke-width="1.5"
+                  stroke-dasharray="3 3"
+                />
+                <circle
+                  v-if="isRowDone(r) || r.done > 0"
+                  cx="18"
+                  cy="18"
+                  r="16.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  pathLength="100"
+                  :stroke-dasharray="isRowDone(r) ? undefined : `${Math.min(r.done / r.need, 1) * 100} 100`"
+                />
+              </svg>
               <UIcon
                 :name="gearIcon(r.label, r.category)"
                 class="size-5"
+                aria-hidden="true"
               />
+              <span
+                v-if="isRowDone(r)"
+                aria-hidden="true"
+                class="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-[#1D6B3C] text-white ring-2 ring-white"
+              >
+                <UIcon
+                  name="i-lucide-check"
+                  class="size-3"
+                />
+              </span>
+              <span class="sr-only">{{ isRowDone(r) ? 'Done' : r.done > 0 ? 'Partly scanned' : 'Not scanned' }}</span>
             </span>
             <span class="min-w-0 flex-1">
               <b class="font-semibold">{{ r.label }}</b>
@@ -1186,7 +1221,7 @@ async function undoRemove(u: Row) {
           </summary>
           <ul
             v-if="r.items.length"
-            class="m-0 list-none px-4 pb-2.5 pl-12"
+            class="m-0 list-none px-4 pb-2.5 pl-16"
           >
             <li
               v-for="i in r.items"

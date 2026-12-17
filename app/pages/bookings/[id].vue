@@ -933,11 +933,11 @@ const CONTRACT_GROUPS = [
             label="Date"
             class="flex-[1_1_140px]"
           >
-            <input
+            <UiDatePicker
               v-model="milestone.date"
-              type="date"
-              class="ctl"
-            >
+              clearable
+              aria-label="Milestone date"
+            />
           </UiField>
           <button
             type="submit"
