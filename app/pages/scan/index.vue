@@ -588,10 +588,10 @@ async function undoRemove(u: Row) {
         class="card flex flex-col gap-3 p-4"
       >
         <div class="flex items-center justify-between gap-2">
-          <NuxtLink
-            :to="`/trips/${trip.id}`"
-            class="font-mono text-[15px] font-medium"
-          >{{ trip.code }}</NuxtLink>
+          <!-- <NuxtLink :to="`/trips/${trip.id}`"></NuxtLink> -->
+          <span class="font-mono text-[15px] font-medium">
+            {{ trip.code }}
+          </span>
           <UiBadge
             :tone="TRIP_DIRECTION[trip.direction]!"
             :label="trip.direction_label"

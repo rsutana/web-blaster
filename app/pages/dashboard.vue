@@ -233,28 +233,7 @@ const GANTT: Record<string, string> = { done: 'background:#9AA0AB', live: 'backg
                 <span class="figure text-[28px]">{{ d.fleet.counts[f.key] }}</span>
               </div>
             </div>
-            <h3 class="h-section mt-1 mb-0 text-base">
-              Rentals in progress
-            </h3>
-            <ul class="m-0 flex list-none flex-col p-0">
-              <li
-                v-for="(r, i) in d.rentals"
-                :key="i"
-                class="flex justify-between gap-3 border-b border-[#EEF0F2] py-2 text-sm"
-              >
-                <NuxtLink
-                  :to="`/events/${r.event_id}`"
-                  :class="r.is_overdue ? 'font-semibold text-[#B4121A]' : 'font-semibold text-[#0B0B0C]'"
-                >{{ r.label }}</NuxtLink>
-                <span :class="r.is_overdue ? 'font-semibold text-[#B4121A]' : 'text-[#565B66]'">{{ r.note }}</span>
-              </li>
-              <li
-                v-if="!d.rentals.length"
-                class="py-2 text-sm text-[#565B66]"
-              >
-                Nothing out right now.
-              </li>
-            </ul>
+            <DashboardRentals :rentals="d.rentals" />
           </div>
         </section>
       </div>
