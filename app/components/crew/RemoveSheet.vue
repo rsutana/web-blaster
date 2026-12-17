@@ -68,7 +68,7 @@ async function send() {
     if (photo.value) {
       body.append('photo', photo.value)
     }
-    const fix = await geo.fix()
+    const fix = await geo.quick()
     for (const [k, v] of Object.entries(fix)) {
       body.append(`gps[${k}]`, String(v))
     }

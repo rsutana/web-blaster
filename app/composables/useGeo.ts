@@ -10,7 +10,11 @@ export interface GpsFix {
 }
 
 const MAX_AGE_MS = 60_000
+/** Longest a scan waits for a first fix before it goes without one. */
+const QUICK_WAIT_MS = 800
 let last: { fix: GpsFix, at: number } | null = null
+/** The fix being fetched right now, shared so back-to-back scans don't each start their own. */
+let pending: Promise<GpsFix> | null = null
 
 function toFix(p: GeolocationPosition): GpsFix {
   return {
@@ -30,7 +34,10 @@ export function useGeo() {
     if (last && Date.now() - last.at < MAX_AGE_MS) {
       return Promise.resolve(last.fix)
     }
-    return new Promise((resolve) => {
+    if (pending) {
+      return pending
+    }
+    pending = new Promise<GpsFix>((resolve) => {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
         resolve({ source: 'unavailable' })
         return
@@ -45,7 +52,31 @@ export function useGeo() {
         e => resolve({ source: e.code === e.PERMISSION_DENIED ? 'denied' : 'unavailable' }),
         { enableHighAccuracy: true, timeout, maximumAge: MAX_AGE_MS }
       )
+    }).finally(() => {
+      pending = null
     })
+    return pending
+  }
+
+  /**
+   * For scans: the latest fix straight away, or a short wait for the first one. Never holds a scan up.
+   * A slow fix keeps going in the background and is ready for the next scan; an older fix is sent with
+   * its own capture time, so the server records when it was really taken.
+   */
+  function quick(): Promise<GpsFix> {
+    if (last && Date.now() - last.at < MAX_AGE_MS) {
+      return Promise.resolve(last.fix)
+    }
+    return Promise.race([
+      fix(),
+      new Promise<GpsFix>(resolve => setTimeout(() => resolve(last?.fix ?? { source: 'unavailable' }), QUICK_WAIT_MS))
+    ])
+  }
+
+  /** Keeps the location fresh while a scanning screen is open, so scans find a fix ready. Returns a stop function. */
+  function warm(): () => void {
+    void fix()
+    return watch(() => {})
   }
 
   /** Continuous tracking for a running trip. Returns a stop function. */
@@ -91,7 +122,7 @@ export function useGeo() {
     return `GPS ±${f.accuracy ?? '?'} m`
   }
 
-  return { fix, watch, keepAwake, label, last: state }
+  return { fix, quick, warm, watch, keepAwake, label, last: state }
 }
 
 /** Metres between two points. */

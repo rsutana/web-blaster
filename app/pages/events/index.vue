@@ -51,23 +51,20 @@ const matchM = (e: Row) => month.value === 'all' || e.month === month.value
 const tabTest = computed(() => TABS.find(t => t.key === tab.value)!.test)
 
 type SortKey = 'date' | 'status'
-const sort = ref<{ key: SortKey, dir: 'asc' | 'desc' } | null>(null)
+type Sort = { key: SortKey, dir: 'asc' | 'desc' }
+const DEFAULT_SORT: Sort = { key: 'date', dir: 'desc' }
+const sort = ref<Sort>({ ...DEFAULT_SORT })
 
-/** Cycles a column through ascending → descending → default order. */
+/** Switching column starts dates newest-first and status in lifecycle order; same column flips direction. */
 function toggleSort(key: SortKey) {
-  if (sort.value?.key !== key) sort.value = { key, dir: 'asc' }
-  else if (sort.value.dir === 'asc') sort.value = { key, dir: 'desc' }
-  else sort.value = null
+  if (sort.value.key !== key) sort.value = { key, dir: key === 'date' ? 'desc' : 'asc' }
+  else sort.value = { key, dir: sort.value.dir === 'asc' ? 'desc' : 'asc' }
 }
 
-const DEFAULT_ORDER = ['ongoing', 'upcoming', 'cancelled', 'draft', 'completed']
 const LIFECYCLE = ['draft', 'upcoming', 'ongoing', 'completed', 'cancelled']
 
 function compare(a: Row, b: Row) {
   const s = sort.value
-  if (!s) {
-    return DEFAULT_ORDER.indexOf(a.display_status) - DEFAULT_ORDER.indexOf(b.display_status) || (a.display_status === 'completed' ? b.start_date.localeCompare(a.start_date) : a.start_date.localeCompare(b.start_date))
-  }
   const sign = s.dir === 'asc' ? 1 : -1
   if (s.key === 'date') {
     return sign * (a.start_date.localeCompare(b.start_date) || (a.end_date ?? '').localeCompare(b.end_date ?? '')) || String(a.label).localeCompare(String(b.label))
@@ -79,14 +76,33 @@ const rows = computed(() => events.value
   .filter(e => tabTest.value(e.display_status) && matchM(e) && matchQ(e))
   .sort(compare))
 const tabs = computed(() => TABS.map(t => ({ key: t.key, label: t.label, count: events.value.filter(e => t.test(e.display_status) && matchM(e) && matchQ(e)).length })))
-const hasFilters = computed(() => !(tab.value === 'current' && month.value === 'all' && !query.value.trim() && !sort.value))
+const isDefaultSort = computed(() => sort.value.key === DEFAULT_SORT.key && sort.value.dir === DEFAULT_SORT.dir)
+const hasFilters = computed(() => !(tab.value === 'current' && month.value === 'all' && !query.value.trim() && isDefaultSort.value))
 
 function clear() {
   tab.value = 'all'
   month.value = 'all'
   query.value = ''
-  sort.value = null
+  sort.value = { ...DEFAULT_SORT }
 }
+
+function shiftIso(iso: string, days: number) {
+  const d = new Date(iso + 'T00:00:00')
+  d.setDate(d.getDate() + days)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Today / Tomorrow / Yesterday flag shown above an event's dates. A multi-day event covering today counts as today. */
+function dayFlag(e: Row): { label: string, tone: Tone } | null {
+  if (e.display_status === 'cancelled') return null
+  const today = todayIso()
+  const end = e.end_date ?? e.start_date
+  if (e.start_date <= today && today <= end) return { label: 'Today', tone: TONES.live }
+  if (e.start_date === shiftIso(today, 1)) return { label: 'Tomorrow', tone: TONES.blueTint }
+  if (end === shiftIso(today, -1)) return { label: 'Yesterday', tone: TONES.grey }
+  return null
+}
+const flags = computed(() => new Map(rows.value.map(e => [e.id, dayFlag(e)])))
 
 function edit(e: Row) {
   editing.value = e
@@ -268,8 +284,8 @@ async function onCancelled(e: Row, impact: Row) {
               </th>
               <UiSortHeader
                 label="Dates"
-                :active="sort?.key === 'date'"
-                :dir="sort?.dir ?? 'asc'"
+                :active="sort.key === 'date'"
+                :dir="sort.dir"
                 @toggle="toggleSort('date')"
               />
               <th scope="col">
@@ -290,8 +306,8 @@ async function onCancelled(e: Row, impact: Row) {
               </th>
               <UiSortHeader
                 label="Status"
-                :active="sort?.key === 'status'"
-                :dir="sort?.dir ?? 'asc'"
+                :active="sort.key === 'status'"
+                :dir="sort.dir"
                 @toggle="toggleSort('status')"
               />
               <th scope="col">
@@ -318,6 +334,15 @@ async function onCancelled(e: Row, impact: Row) {
                 data-label="Dates"
                 class="whitespace-nowrap"
               >
+                <div
+                  v-if="flags.get(e.id)"
+                  class="mb-1"
+                >
+                  <UiBadge
+                    :tone="flags.get(e.id)!.tone"
+                    :label="flags.get(e.id)!.label"
+                  />
+                </div>
                 {{ e.dates_label }}<div class="sub">
                   {{ e.duration_label }}
                 </div>

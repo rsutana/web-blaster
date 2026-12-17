@@ -88,7 +88,12 @@ const sessionGroups = computed(() => truckSession.value.filter(s => s.action ===
 const sessionCount = computed(() => sessionGroups.value.reduce((n, s) => n + s.items.length, 0))
 const checkTodo = computed(() => (checklist.value?.rows ?? []).filter((r: Row) => !isRowDone(r)).length)
 
+/** Location stays fresh while the scanner is open, so no scan waits on GPS. */
+let stopGeo: (() => void) | null = null
+onBeforeUnmount(() => stopGeo?.())
+
 onMounted(async () => {
+  stopGeo = geo.warm()
   const wantedMode = String(route.query.mode ?? '')
   const [ev, tr] = await Promise.all([
     api.get<{ data: Row[] }>('/scan-events'),
@@ -225,7 +230,7 @@ async function onCode(raw: string) {
       return
     }
     if (found.block) {
-      const res = await api.post<{ data: Row }>('/scans', { event_id: event.value.id, code: found.code, mode: 'add', condition: 'good', gps: await geo.fix() })
+      const res = await api.post<{ data: Row }>('/scans', { event_id: event.value.id, code: found.code, mode: 'add', condition: 'good', gps: await geo.quick() })
       showBlocked(res.data.block)
       return
     }
@@ -246,13 +251,14 @@ async function truckScan(code: string) {
   const action = mode.value as 'load' | 'unload'
   busy.value = true
   try {
-    const res = await queue.run(`/trips/${t.id}/movements`, { action, codes: [code], condition: condition.value, gps: await geo.fix() }) as { data: Row } | false
+    const res = await queue.run(`/trips/${t.id}/movements`, { action, codes: [code], condition: condition.value, gps: await geo.quick() }) as { data: Row } | false
     if (res === false) {
       truckResult.value = { offline: true, codes: [code] }
       warn({ title: 'Saved offline', description: `No signal. ${code} saved on this phone and will be sent when you're back online.` })
       return
     }
     const r = res.data
+    const wasComplete = Boolean(tripDetail.value?.id === r.trip.id && tripDetail.value?.checklist?.completed_at)
     truckResult.value = r
     trips.value = trips.value.map(x => x.id === r.trip.id ? r.trip : x)
     if (r.trip.id === tripId.value) {
@@ -288,6 +294,10 @@ async function truckScan(code: string) {
     }
     for (const b of (r.blocked ?? []) as Row[]) {
       fail({ title: action === 'load' ? 'Can\'t load' : 'Can\'t unload', description: `${b.code}: ${b.reason}` })
+    }
+    const finished: string | null = r.trip.checklist?.completed_at ?? null
+    if (finished && !wasComplete) {
+      success({ title: `All gear ${action === 'load' ? 'loaded' : 'unloaded'}`, description: `${r.trip.code} · ${plural(r.trip.checklist.need, 'item')} at ${finished}` })
     }
   } catch (e) {
     fail(e)
@@ -328,7 +338,7 @@ function onCameraError(e: Error) {
 async function add() {
   busy.value = true
   try {
-    const res = await api.post<{ data: Row }>('/scans', { event_id: event.value!.id, code: item.value!.code, mode: 'add', condition: condition.value, note: note.value.trim() || null, gps: await geo.fix() })
+    const res = await api.post<{ data: Row }>('/scans', { event_id: event.value!.id, code: item.value!.code, mode: 'add', condition: condition.value, note: note.value.trim() || null, gps: await geo.quick() })
     if (res.data.result === 'blocked') {
       showBlocked(res.data.block)
       return
@@ -356,7 +366,7 @@ function showBlocked(b: Row) {
 async function addCase() {
   busy.value = true
   try {
-    const res = await api.post<{ data: Row }>('/scans', { event_id: event.value!.id, code: item.value!.code, mode: 'add', condition: 'good', note: note.value.trim() || null, gps: await geo.fix() })
+    const res = await api.post<{ data: Row }>('/scans', { event_id: event.value!.id, code: item.value!.code, mode: 'add', condition: 'good', note: note.value.trim() || null, gps: await geo.quick() })
     const r = res.data
     const at = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
     const usages: Row[] = r.usages ?? []
@@ -1110,6 +1120,16 @@ async function undoRemove(u: Row) {
               :style="{ width: `${Math.min(100, Math.round(checklist.done / checklist.need * 100))}%` }"
             />
           </div>
+          <p
+            v-if="checklist.completed_at"
+            class="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-[#1D6B3C]"
+          >
+            <UIcon
+              name="i-lucide-circle-check"
+              class="size-4"
+              aria-hidden="true"
+            />All {{ checklist.mode === 'unload' ? 'unloaded' : 'loaded' }} at {{ checklist.completed_at }}
+          </p>
           <p
             v-if="checklist.basis === 'booking'"
             class="m-0 text-[13px] text-[#565B66]"
