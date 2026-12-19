@@ -19,6 +19,7 @@ const contract = reactive<Record<string, string>>({})
 const milestone = reactive({ label: '', date: '' })
 const payOpen = ref(false)
 const termsOpen = ref(false)
+const cancelOpen = ref(false)
 const link = reactive({ open: false, email: '', error: '', busy: false })
 const linkRecipient = computed(() => (contract.contact_email || b.value?.client.email || '').trim())
 const terms = reactive({ mode: 'deposit' as 'deposit' | 'after', deposit_pct: '50', payment_due_days: '7' })
@@ -285,6 +286,11 @@ async function onPaid(p: Row) {
   notify(`${peso(p.amount, true)} recorded.${p.is_booking_confirmed ? ' Booking confirmed.' : (b.value!.is_deposit_paid && !b.value!.is_signed ? ' Deposit complete. Waiting on the signed contract.' : '')}`)
 }
 
+function onCancelled(data: Row) {
+  hydrate(data)
+  notify(`${data.code} cancelled.`)
+}
+
 function editTerms() {
   Object.assign(terms, {
     mode: b.value!.is_deposit_required ? 'deposit' : 'after',
@@ -408,14 +414,23 @@ const CONTRACT_GROUPS = [
       <div
         v-if="b.auto_cancels_at"
         :role="b.is_auto_cancel_soon ? 'alert' : 'status'"
-        class="flex items-start gap-2.5 rounded-lg border-l-[6px] px-4 py-3 text-sm"
+        class="flex flex-wrap items-start gap-2.5 rounded-lg border-l-[6px] px-4 py-3 text-sm"
         :class="b.is_auto_cancel_soon ? 'border-[#B26B00] bg-[#FFF1D6] text-[#6B4100]' : 'border-ink-300 bg-[#F2F3F5] text-ink-600'"
       >
         <UIcon
           :name="b.is_auto_cancel_soon ? 'i-lucide-alarm-clock' : 'i-lucide-clock'"
           class="mt-0.5 size-5 flex-none"
         />
-        <span><b>{{ b.is_auto_cancel_soon ? 'Auto-cancels soon.' : 'Date on hold.' }}</b> Without a signed contract or a payment by {{ b.auto_cancels_label }}, this booking is cancelled at the next daily check (6 AM or 6 PM) and its draft event released.</span>
+        <span class="min-w-0 flex-[1_1_240px]"><b>{{ b.is_auto_cancel_soon ? 'Auto-cancels soon.' : 'Date on hold.' }}</b> Without a signed contract or a payment by {{ b.auto_cancels_label }}, this booking is cancelled at the next daily check (6 AM or 6 PM) and its draft event released.</span>
+        <button
+          v-if="b.can_cancel && canEdit"
+          type="button"
+          class="btn btn-red-text btn-sm"
+          aria-haspopup="dialog"
+          @click="cancelOpen = true"
+        >
+          Cancel booking
+        </button>
       </div>
 
       <div
@@ -1131,6 +1146,12 @@ const CONTRACT_GROUPS = [
           text="No invoices yet. Use Convert to invoice on the quotation."
         />
       </section>
+
+      <BookingsCancelBookingModal
+        v-model:open="cancelOpen"
+        :booking="b"
+        @cancelled="onCancelled"
+      />
     </template>
   </div>
 </template>

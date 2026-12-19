@@ -7,22 +7,38 @@ useHead({ title: 'Bookings · Blaster Pro Audio' })
 const api = useApi()
 const route = useRoute()
 const { can, canSeeRevenue } = useAuthUser()
+const { notify } = useNotify()
 const bookings = ref<Row[]>([])
 const kpis = ref<Row>({})
 const loading = ref(true)
 const tab = ref('all')
 const query = ref('')
 const newOpen = ref(false)
+const cancelling = ref<Row | null>(null)
+const cancelOpen = ref(false)
 
-onMounted(async () => {
-  if (route.query.new) {
-    newOpen.value = true
-  }
+async function load() {
   const res = await api.get<{ data: Row[], meta: { kpis: Row } }>('/bookings')
   bookings.value = res.data
   kpis.value = res.meta.kpis
   loading.value = false
+}
+onMounted(async () => {
+  if (route.query.new) {
+    newOpen.value = true
+  }
+  await load()
 })
+
+function askCancel(b: Row) {
+  cancelling.value = b
+  cancelOpen.value = true
+}
+
+async function onCancelled(b: Row) {
+  notify(`${b.code} cancelled.`)
+  await load()
+}
 
 const TABS = [
   { key: 'all', label: 'All', test: () => true },
@@ -129,7 +145,7 @@ function nextLink(b: Row): string {
       </div>
       <UiSkeletonTable
         v-if="loading"
-        :cols="7"
+        :cols="8"
       />
       <div
         v-else
@@ -137,7 +153,7 @@ function nextLink(b: Row): string {
       >
         <table
           class="tbl"
-          style="min-width: 1040px"
+          style="min-width: 1120px"
         >
           <thead>
             <tr>
@@ -152,6 +168,7 @@ function nextLink(b: Row): string {
                 </th><th>Payment</th>
               </template>
               <th>Next step</th>
+              <th><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -218,6 +235,21 @@ function nextLink(b: Row): string {
                   class="text-[#565B66]"
                 >None</span>
               </td>
+              <td
+                data-cell="actions"
+                class="text-right whitespace-nowrap"
+              >
+                <button
+                  v-if="b.can_cancel && can('book', 'edit')"
+                  type="button"
+                  class="btn btn-red-text btn-sm"
+                  aria-haspopup="dialog"
+                  :aria-label="`Cancel ${b.name}`"
+                  @click="askCancel(b)"
+                >
+                  Cancel
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -234,5 +266,11 @@ function nextLink(b: Row): string {
       </div>
     </section>
     <BookingsNewBookingPanel v-model:open="newOpen" />
+    <BookingsCancelBookingModal
+      v-if="cancelling"
+      v-model:open="cancelOpen"
+      :booking="cancelling"
+      @cancelled="onCancelled"
+    />
   </div>
 </template>
