@@ -9,12 +9,17 @@ const { notify, fail } = useNotify()
 const { can } = useAuthUser()
 const quote = ref<Row | null>(null)
 const busy = ref(false)
+/** Only for the equipment icons; what the quote includes comes from its own saved copy. */
+const rateCard = ref<Row | null>(null)
 
 async function load() {
   quote.value = (await api.get<{ data: Row }>(`/quote-versions/${route.params.id}`)).data
   useHead({ title: `${quote.value.booking.code} quote v${quote.value.version} · Blaster Pro Audio` })
 }
-onMounted(() => load().catch(fail))
+onMounted(() => {
+  load().catch(fail)
+  api.get<{ data: Row }>('/rate-card').then(res => rateCard.value = res.data).catch(() => {})
+})
 
 /** The browser's print dialog saves the page as a PDF; print styles hide everything but the document. */
 function download() {
@@ -85,7 +90,7 @@ const surcharges = computed(() => (snap.value.surcharges ?? []).filter((s: Row) 
         <b>This is v{{ quote.version }}.</b> The quote has changed since. Generate a new version from the booking to include the changes.
       </p>
 
-      <article class="mx-auto w-full max-w-[860px] overflow-hidden rounded-lg border border-[#DADDE3] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+      <article class="[print-color-adjust:exact] mx-auto w-full max-w-[860px] overflow-hidden print:overflow-visible rounded-lg border border-[#DADDE3] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
         <header class="flex flex-wrap items-start justify-between gap-5 bg-[#0B0B0C] p-7 text-white">
           <div class="flex flex-col gap-2 text-[13px] text-[#C9CCD2]">
             <img
@@ -117,17 +122,17 @@ const surcharges = computed(() => (snap.value.surcharges ?? []).filter((s: Row) 
             <span class="eyebrow mb-1 text-[#565B66]">Quote</span><span>Prepared {{ quote.generated_on }}</span><span v-if="quote.generated_by">By {{ quote.generated_by }}</span>
           </div>
         </div>
-        <div class="overflow-x-auto px-7">
-          <table class="w-full border-collapse text-sm">
+        <div class="overflow-x-auto px-7 print:overflow-visible">
+          <table class="w-full min-w-[540px] border-collapse text-sm">
             <thead>
               <tr class="border-b-2 border-[#0B0B0C] text-left text-xs tracking-[.06em] text-[#565B66] uppercase">
                 <th class="py-2.5">
                   Description
-                </th><th class="py-2.5 text-right">
+                </th><th class="py-2.5 pl-4 text-right">
                   Qty
-                </th><th class="py-2.5 text-right">
+                </th><th class="py-2.5 pl-4 text-right">
                   Rate
-                </th><th class="py-2.5 text-right">
+                </th><th class="py-2.5 pl-4 text-right">
                   Amount
                 </th>
               </tr>
@@ -136,40 +141,67 @@ const surcharges = computed(() => (snap.value.surcharges ?? []).filter((s: Row) 
               <tr
                 v-for="l in snap.lines ?? []"
                 :key="l.id"
-                class="border-b border-[#EEF0F2]"
+                class="border-b border-[#EEF0F2] align-top"
               >
-                <td class="py-2.5">
-                  {{ l.description }}<div
-                    v-if="l.note"
-                    class="text-[13px] text-[#565B66]"
-                  >
-                    {{ l.note }}
+                <td class="py-2.5 pr-4">
+                  <div class="flex items-start gap-2">
+                    <UIcon
+                      :name="rateItemIcon(l, rateCard)"
+                      class="mt-0.5 size-4 flex-none text-ink-500"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <span class="font-semibold">{{ l.description }}</span>
+                      <BookingsPackageTree
+                        v-if="l.items?.length"
+                        :items="l.items"
+                        :card="rateCard"
+                        :qty="l.qty"
+                        role="tree"
+                        :aria-label="`${l.description} contents`"
+                        class="mt-1.5"
+                      />
+                      <div
+                        v-else-if="l.note"
+                        class="text-[13px] text-[#565B66]"
+                      >
+                        {{ l.note }}
+                      </div>
+                    </div>
                   </div>
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ l.qty }}
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ peso(l.unit_rate, true) }}
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ peso(l.amount, true) }}
                 </td>
               </tr>
               <tr
                 v-for="s in surcharges"
                 :key="s.id ?? s.kind"
-                class="border-b border-[#EEF0F2]"
+                class="border-b border-[#EEF0F2] align-top"
               >
-                <td class="py-2.5">
-                  {{ s.label }}<div
-                    v-if="s.note"
-                    class="text-[13px] text-[#565B66]"
-                  >
-                    {{ s.note }}
+                <td class="py-2.5 pr-4">
+                  <div class="flex items-start gap-2">
+                    <UIcon
+                      :name="surchargePricing(s.pricing).icon"
+                      class="mt-0.5 size-4 flex-none text-ink-500"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <span class="font-semibold">{{ s.label }}</span>
+                      <div
+                        v-if="s.note"
+                        class="text-[13px] text-[#565B66]"
+                      >
+                        {{ s.note }}
+                      </div>
+                    </div>
                   </div>
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ s.quantity ?? '' }}
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ s.unit ? peso(s.unit, true) : '' }}
-                </td><td class="py-2.5 text-right">
+                </td><td class="py-2.5 pl-4 text-right">
                   {{ peso(s.amount, true) }}
                 </td>
               </tr>
