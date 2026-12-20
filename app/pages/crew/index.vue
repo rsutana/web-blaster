@@ -343,14 +343,14 @@ async function undoClockIn(id: number) {
         </div>
         <NuxtLink
           v-if="home.pay.payslip_id"
-          :to="`/payslips/${home.pay.payslip_id}?print=1&from=crew`"
+          :to="`/payslips/${home.pay.payslip_id}?from=crew`"
           class="btn btn-secondary btn-sm"
-          :aria-label="`Download payslip for ${home.pay.cutoff}`"
+          :aria-label="`View payslip for ${home.pay.cutoff}`"
         >
           <UIcon
-            name="i-lucide-download"
+            name="i-lucide-eye"
             class="size-4"
-          />Download payslip
+          />View payslip
         </NuxtLink>
 
         <template v-if="home.payouts?.length">
@@ -372,14 +372,14 @@ async function undoClockIn(id: number) {
                 </div>
               </div>
               <NuxtLink
-                :to="`/payslips/${r.id}?print=1&from=crew`"
+                :to="`/payslips/${r.id}?from=crew`"
                 class="btn btn-secondary btn-sm flex-none"
-                :aria-label="`Download payslip for ${r.cutoff}`"
+                :aria-label="`View payslip for ${r.cutoff}`"
               >
                 <UIcon
-                  name="i-lucide-download"
+                  name="i-lucide-eye"
                   class="size-4"
-                />Payslip
+                />View
               </NuxtLink>
             </li>
           </ul>
