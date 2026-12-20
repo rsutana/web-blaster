@@ -404,7 +404,7 @@ async function deleteDeduction(d: Row) {
         <div class="tbl-wrap">
           <table
             class="tbl"
-            style="min-width: 760px"
+            style="min-width: 860px"
           >
             <thead>
               <tr>
@@ -416,7 +416,7 @@ async function deleteDeduction(d: Row) {
                   Other ded.
                 </th><th class="text-right">
                   Net
-                </th><th>Status</th>
+                </th><th>Status</th><th><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -462,6 +462,19 @@ async function deleteDeduction(d: Row) {
                     :tone="RUN_STATUS[r.status] ?? TONES.grey"
                     :label="r.status_label"
                   />
+                </td>
+                <td data-cell="actions">
+                  <NuxtLink
+                    v-if="r.id"
+                    :to="`/payslips/${r.id}?print=1`"
+                    class="btn btn-secondary btn-xs"
+                    :aria-label="`Download payslip for ${r.cutoff}`"
+                  >
+                    <UIcon
+                      name="i-lucide-download"
+                      class="size-3.5"
+                    />Payslip
+                  </NuxtLink>
                 </td>
               </tr>
             </tbody>

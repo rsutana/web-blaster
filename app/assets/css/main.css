@@ -189,6 +189,6 @@ textarea.ctl { padding: 10px 12px; resize: vertical; min-height: 0; }
 }
 
 @media print {
-  .no-print { display: none !important; }
+  .no-print, .bpa-side { display: none !important; }
   html, body { background: #FFFFFF; }
 }

@@ -27,6 +27,11 @@ function position(): Promise<GeolocationPosition | null> {
   })
 }
 
+/** Daily-paid crew build up a long list, so only the latest runs show at first. */
+const PAYOUTS_SHOWN = 3
+const isAllPayouts = ref(false)
+const payouts = computed<Row[]>(() => isAllPayouts.value ? home.value?.payouts ?? [] : (home.value?.payouts ?? []).slice(0, PAYOUTS_SHOWN))
+
 /** Ticks so "on the clock 2h 05m" stays current while the page is open. */
 const now = ref(Date.now())
 let ticker: ReturnType<typeof setInterval> | undefined
@@ -328,7 +333,7 @@ async function undoClockIn(id: number) {
           <span>Other deductions</span><span class="text-[#B4121A]">− {{ peso(home.pay.deductions) }}</span>
         </div>
         <div class="flex items-baseline justify-between border-t-2 border-[#0B0B0C] pt-2">
-          <span class="font-semibold">{{ home.pay.is_paid ? 'Paid' : 'Estimated net' }}</span>
+          <span class="font-semibold">{{ home.pay.is_paid ? 'Paid' : home.pay.payslip_id ? 'Net pay' : 'Estimated net' }}</span>
           <span class="figure text-[30px] text-[#2F5596]">{{ peso(home.pay.net) }}</span>
         </div>
         <div class="text-[13px] text-[#565B66]">
@@ -336,6 +341,58 @@ async function undoClockIn(id: number) {
             · Advance left after: {{ peso(home.pay.advance_left) }}
           </template>
         </div>
+        <NuxtLink
+          v-if="home.pay.payslip_id"
+          :to="`/payslips/${home.pay.payslip_id}?print=1&from=crew`"
+          class="btn btn-secondary btn-sm"
+          :aria-label="`Download payslip for ${home.pay.cutoff}`"
+        >
+          <UIcon
+            name="i-lucide-download"
+            class="size-4"
+          />Download payslip
+        </NuxtLink>
+
+        <template v-if="home.payouts?.length">
+          <h3 class="eyebrow m-0 mt-2 border-t border-[#DADDE3] pt-3 font-bold text-[#565B66]">
+            Past pay
+          </h3>
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
+            <li
+              v-for="r in payouts"
+              :key="r.id"
+              class="flex items-center gap-3"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline justify-between gap-2 text-[15px]">
+                  <span>{{ r.cutoff }}</span><b>{{ peso(r.net) }}</b>
+                </div>
+                <div class="text-[13px] text-[#565B66]">
+                  {{ r.status_label }}
+                </div>
+              </div>
+              <NuxtLink
+                :to="`/payslips/${r.id}?print=1&from=crew`"
+                class="btn btn-secondary btn-sm flex-none"
+                :aria-label="`Download payslip for ${r.cutoff}`"
+              >
+                <UIcon
+                  name="i-lucide-download"
+                  class="size-4"
+                />Payslip
+              </NuxtLink>
+            </li>
+          </ul>
+          <button
+            v-if="home.payouts.length > PAYOUTS_SHOWN"
+            type="button"
+            class="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-[#2F5596]"
+            :aria-expanded="isAllPayouts"
+            @click="isAllPayouts = !isAllPayouts"
+          >
+            {{ isAllPayouts ? 'Show fewer' : `Show all ${home.payouts.length}` }}
+          </button>
+        </template>
       </section>
 
       <section
