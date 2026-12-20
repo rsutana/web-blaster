@@ -83,6 +83,7 @@ async function remove(t: Row) {
       <UiPageHeader
         title="Event types"
         subtitle="The choices in the event form, in this order. Drag a row to move it. Turn one off to hide it from new events; events that use it keep it."
+        is-actions-pinned
       >
         <template #actions>
           <button

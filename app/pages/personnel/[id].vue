@@ -387,7 +387,7 @@ async function deleteDeduction(d: Row) {
             text="No deductions."
           />
           <div class="border-t border-[#DADDE3] px-5 py-3 text-[13px] text-[#565B66]">
-            Types: equipment damage, uniform / gear, late or absence penalty, other. Each comes off the payroll run that covers its date.
+            Each comes off the payroll run that covers its date.
           </div>
         </section>
       </div>

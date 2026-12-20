@@ -1,21 +1,29 @@
 <script setup lang="ts">
-defineProps<{
+withDefaults(defineProps<{
   title: string
   subtitle?: string
   eyebrow?: string
   back?: { to: string, label: string }
-}>()
+  /** Keeps the actions at the top right, level with the title, however long the subtitle is. They go under it only when the header is narrow. */
+  isActionsPinned?: boolean
+}>(), { subtitle: undefined, eyebrow: undefined, back: undefined, isActionsPinned: false })
 </script>
 
 <template>
-  <header class="flex flex-col gap-2">
+  <header
+    class="flex flex-col gap-2"
+    :class="{ '@container': isActionsPinned }"
+  >
     <NuxtLink
       v-if="back"
       :to="back.to"
       class="text-sm font-semibold no-underline"
     >← {{ back.label }}</NuxtLink>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="flex flex-col gap-1">
+    <div
+      class="flex gap-4"
+      :class="isActionsPinned ? 'flex-col @md:flex-row @md:items-start @md:justify-between' : 'flex-wrap items-end justify-between'"
+    >
+      <div class="flex min-w-0 flex-col gap-1">
         <div
           v-if="eyebrow"
           class="text-sm font-semibold tracking-[.06em] text-[#565B66] uppercase"
@@ -36,6 +44,7 @@ defineProps<{
       <div
         v-if="$slots.actions"
         class="flex flex-wrap gap-2.5"
+        :class="{ 'shrink-0': isActionsPinned }"
       >
         <slot name="actions" />
       </div>

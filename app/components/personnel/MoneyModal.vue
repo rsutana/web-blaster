@@ -7,16 +7,40 @@ const open = defineModel<boolean>('open', { required: true })
 const api = useApi()
 const { notify, fail } = useNotify()
 
-const form = reactive({ amount: '', installment_amount: '', given_on: todayIso(), reason: '', type: 'late_absence', note: '', deducted_on: todayIso() })
+const form = reactive({ amount: '', installment_amount: '', given_on: todayIso(), reason: '', deduction_type_id: undefined as number | undefined, note: '', deducted_on: todayIso() })
 const errors = ref<Record<string, string>>({})
 const busy = ref(false)
 
 watch(open, (v) => {
   if (v) {
-    Object.assign(form, { amount: '', installment_amount: '', given_on: todayIso(), reason: '', type: 'late_absence', note: '', deducted_on: todayIso() })
+    Object.assign(form, { amount: '', installment_amount: '', given_on: todayIso(), reason: '', deduction_type_id: undefined as number | undefined, note: '', deducted_on: todayIso() })
     errors.value = {}
+    if (props.kind === 'deduction') {
+      loadTypes()
+    }
   }
 })
+
+const types = ref<Row[]>([])
+const loadingTypes = ref(false)
+const typeOptions = computed(() => types.value.map(t => ({ label: t.label as string, value: t.id as number, icon: t.icon as string })))
+const typeIcon = computed(() => typeOptions.value.find(t => t.value === form.deduction_type_id)?.icon ?? DEFAULT_DEDUCTION_ICON)
+
+async function loadTypes() {
+  types.value = []
+  loadingTypes.value = true
+  try {
+    types.value = (await api.get<{ data: Row[] }>('/deduction-types')).data.filter(t => t.is_active)
+    form.deduction_type_id = (types.value.find(t => t.slug === 'late_absence') ?? types.value[0])?.id
+    if (!types.value.length) {
+      errors.value.deduction_type_id = 'No deduction types are turned on. Turn one on under Settings → Deduction types.'
+    }
+  } catch (e) {
+    errors.value.deduction_type_id = errorMessage(e, 'Could not load the deduction types. Close this and try again.')
+  } finally {
+    loadingTypes.value = false
+  }
+}
 
 const installments = computed(() => {
   const a = Number(form.amount)
@@ -32,7 +56,7 @@ async function save() {
       await api.post(`/personnel/${props.person.id}/advances`, { amount: Number(form.amount), installment_amount: Number(form.installment_amount), given_on: form.given_on, reason: form.reason || null })
       notify(`${peso(Number(form.amount))} advance recorded for ${props.person.full_name}.`)
     } else {
-      await api.post(`/personnel/${props.person.id}/deductions`, { type: form.type, note: form.note, amount: Number(form.amount), deducted_on: form.deducted_on })
+      await api.post(`/personnel/${props.person.id}/deductions`, { deduction_type_id: form.deduction_type_id, note: form.note, amount: Number(form.amount), deducted_on: form.deducted_on })
       notify(`${peso(Number(form.amount))} deduction added. It comes off ${props.person.first_name}'s next payroll run.`)
     }
     open.value = false
@@ -95,24 +119,24 @@ async function save() {
       </div>
     </template>
     <template v-else>
-      <UiField label="Type">
-        <select
-          v-model="form.type"
-          class="ctl"
-        >
-          <option value="equipment_damage">
-            Equipment damage
-          </option>
-          <option value="uniform_gear">
-            Uniform / gear
-          </option>
-          <option value="late_absence">
-            Late or absence penalty
-          </option>
-          <option value="other">
-            Other
-          </option>
-        </select>
+      <UiField
+        label="Type *"
+        :error="errors.deduction_type_id"
+      >
+        <USelect
+          v-model="form.deduction_type_id"
+          :items="typeOptions"
+          value-key="value"
+          :icon="typeIcon"
+          :placeholder="loadingTypes ? 'Loading types…' : 'Pick a type'"
+          :loading="loadingTypes"
+          :disabled="!typeOptions.length"
+          :color="errors.deduction_type_id ? 'error' : 'primary'"
+          :highlight="!!errors.deduction_type_id"
+          size="lg"
+          class="min-h-11 w-full font-normal md:text-base"
+          aria-label="Deduction type"
+        />
       </UiField>
       <UiField
         label="What for *"
@@ -160,7 +184,7 @@ async function save() {
       <button
         type="button"
         class="btn btn-primary"
-        :disabled="busy"
+        :disabled="busy || (kind === 'deduction' && !form.deduction_type_id)"
         @click="save"
       >
         {{ kind === 'advance' ? 'Record advance' : 'Add deduction' }}

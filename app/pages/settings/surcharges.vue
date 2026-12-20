@@ -95,6 +95,7 @@ async function remove() {
       <UiPageHeader
         title="Add-ons & surcharges"
         subtitle="Offered on every booking's quotation, in this order. Drag a row to move it. Changes apply to bookings that tick them from now on; bookings that already have one keep their price."
+        is-actions-pinned
       >
         <template #actions>
           <button
