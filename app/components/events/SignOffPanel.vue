@@ -3,6 +3,9 @@ import type { Row } from '~/types/api'
 
 /** The client's delivery and end-of-event sign-offs, as collected on the crew's phones. Read-only. */
 defineProps<{ signOffs: Row[] }>()
+
+/** Sign-offs whose signature image failed to load (missing file, or the 30-minute link expired). */
+const brokenSignatures = ref(new Set<string>())
 </script>
 
 <template>
@@ -52,10 +55,22 @@ defineProps<{ signOffs: Row[] }>()
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 sm:pl-[46px]">
           <figure class="m-0 flex flex-col gap-1">
             <img
+              v-if="!brokenSignatures.has(s.kind)"
               :src="s.sign_off.signature_url"
               :alt="`Signature of ${s.sign_off.signer_name}`"
               class="h-20 w-60 max-w-full rounded-md border border-[#DADDE3] bg-white object-contain"
+              @error="brokenSignatures.add(s.kind)"
             >
+            <span
+              v-else
+              class="flex h-20 w-60 max-w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[#DADDE3] bg-[#F6F7F9] text-center text-sm text-[#565B66]"
+            >
+              <UIcon
+                name="i-lucide-image-off"
+                class="size-5"
+              />
+              Signature unavailable. Refresh the page.
+            </span>
             <figcaption class="text-sm font-semibold">
               {{ s.sign_off.signer_name }}
             </figcaption>

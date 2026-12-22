@@ -108,7 +108,7 @@ const STATE_TONE: Record<string, Tone> = { back: TONES.green, repair: TONES.ambe
           />{{ event.venue_pin?.has_pin ? 'Venue pin' : 'Pin the venue' }}
         </button>
         <button
-          v-if="editable && event.status !== 'cancelled'"
+          v-if="editable && event.status !== 'cancelled' && !event.is_linked"
           type="button"
           class="btn btn-primary btn-sm"
           aria-haspopup="dialog"
@@ -121,6 +121,16 @@ const STATE_TONE: Record<string, Tone> = { back: TONES.green, repair: TONES.ambe
         </button>
       </div>
     </div>
+
+    <p
+      v-if="event.is_linked"
+      class="m-0 border-b border-[#DADDE3] bg-[#E6ECF6] px-5 py-2.5 text-sm text-[#244677]"
+    >
+      These are the trips of host <NuxtLink
+        :to="`/events/${event.host_event_id}`"
+        class="font-semibold"
+      >Event {{ event.host?.code }}</NuxtLink>, which carry this event's gear too. Plan new trips there.
+    </p>
 
     <div
       v-if="event.truck_needs?.length"

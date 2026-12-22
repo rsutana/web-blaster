@@ -435,7 +435,7 @@ const CONTRACT_GROUPS = [
 
       <div
         v-if="b.clash_level"
-        :role="b.clash_level === 'date' ? 'status' : 'alert'"
+        :role="['date', 'linked'].includes(b.clash_level) ? 'status' : 'alert'"
         class="flex flex-wrap items-start gap-2.5 rounded-lg border-l-[6px] px-4 py-3 text-sm"
         :style="{ background: BOOKING_CLASH[b.clash_level]!.tone.bg, color: BOOKING_CLASH[b.clash_level]!.tone.fg, borderColor: BOOKING_CLASH[b.clash_level]!.tone.fg }"
       >
@@ -446,7 +446,7 @@ const CONTRACT_GROUPS = [
         />
         <div class="min-w-0 flex-[1_1_240px]">
           <b>{{ BOOKING_CLASH[b.clash_level]!.heading }}</b>
-          {{ b.clash_level === 'package' ? 'Another booking on these dates uses the same package. Check the gear is free for both.' : b.clash_level === 'venue' ? 'Another booking has the same dates and venue. Check it is not the same job entered twice.' : 'Nothing shared, just a heads-up for crew and trucks.' }}
+          {{ b.clash_level === 'package' ? 'Another booking on these dates uses the same package. Check the gear is free for both.' : b.clash_level === 'venue' ? 'Another booking has the same dates and venue. Check it is not the same job entered twice.' : b.clash_level === 'linked' ? 'These bookings share one truck run and one set of gear at the venue, on purpose.' : 'Nothing shared, just a heads-up for crew and trucks.' }}
           <ul class="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
             <li
               v-for="c in b.clashes"
@@ -460,6 +460,7 @@ const CONTRACT_GROUPS = [
               <span v-if="c.client"> · {{ c.client }}</span> · {{ c.dates_label }}
               <span v-if="c.packages.length"> · shares {{ c.packages.join(', ') }}</span>
               <span v-else-if="c.level === 'venue'"> · same venue</span>
+              <span v-else-if="c.level === 'linked'"> · shares trucks &amp; gear</span>
             </li>
           </ul>
         </div>

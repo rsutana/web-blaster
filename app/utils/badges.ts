@@ -74,7 +74,8 @@ export const PAYMENT_STATUS: Record<string, Tone> = {
 export const BOOKING_CLASH: Record<string, { heading: string, icon: string, tone: Tone }> = {
   package: { heading: 'Package clash.', icon: 'i-lucide-triangle-alert', tone: TONES.redTint },
   venue: { heading: 'Possible duplicate.', icon: 'i-lucide-copy', tone: TONES.amber },
-  date: { heading: 'Other bookings on these dates.', icon: 'i-lucide-calendar-clock', tone: TONES.grey }
+  date: { heading: 'Other bookings on these dates.', icon: 'i-lucide-calendar-clock', tone: TONES.grey },
+  linked: { heading: 'Shared venue day.', icon: 'i-lucide-link', tone: TONES.blueTint }
 }
 
 /** Short chip text for a booking's worst clash. */
@@ -84,6 +85,9 @@ export function clashLabel(b: Row): string {
   }
   if (b.clash_level === 'venue') {
     return 'Possible duplicate'
+  }
+  if (b.clash_level === 'linked') {
+    return 'Shared venue day'
   }
   return `${plural(b.clashes.length, 'other')} same date`
 }

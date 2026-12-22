@@ -163,6 +163,28 @@ async function undoClockIn(id: number) {
         <div class="text-sm">
           Your rate here: <b>{{ home.today.rate_label }}</b>
         </div>
+        <div
+          v-if="home.today.host_label"
+          class="text-sm text-[#565B66]"
+        >
+          {{ home.today.host_label }} · shared with the other bookings here
+        </div>
+        <div
+          v-if="(home.today_slots ?? []).length > 1"
+          class="flex flex-col gap-1.5 border-t border-[#DADDE3] pt-2.5"
+        >
+          <span class="text-sm font-semibold">You're on {{ home.today_slots.length }} bookings today, each paid separately:</span>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+            <li
+              v-for="slot in home.today_slots"
+              :key="slot.event_id"
+              class="flex flex-wrap justify-between gap-x-2"
+            >
+              <span><b>{{ slot.call_time ? slot.call.replace('Call ', '') : '—' }}</b> · {{ slot.name }}</span>
+              <span class="text-[#565B66]">{{ slot.rate_label }}</span>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section

@@ -74,6 +74,10 @@ async function closeEvent() {
     const res = await api.post<{ data: Row }>(`/events/${ev.value!.id}/closure`)
     ev.value = res.data
     const out = res.data.summary.equipment.deployed
+    if (res.data.is_linked) {
+      notify(`${ev.value!.name} closed. The gear stays on host Event ${res.data.host?.code} until its return trip.`)
+      return
+    }
     notify(out > 0 ? `${ev.value!.name} closed · ${plural(out, 'item')} still out. Check them in from Equipment or scan.` : `${ev.value!.name} closed · all equipment is back.`)
   } catch (e) {
     fail(e)
@@ -453,6 +457,11 @@ const dotFor = (kind: string) => ({ return: '#1D6B3C', alert: '#ED1B24', add: '#
         :event="ev"
       />
 
+      <EventsVenueDayPanel
+        :event="ev"
+        @changed="load"
+      />
+
       <section
         aria-labelledby="eq-h"
         class="card flex flex-col"
@@ -463,6 +472,10 @@ const dotFor = (kind: string) => ({ return: '#1D6B3C', alert: '#ED1B24', add: '#
             class="h-section m-0"
           >
             Equipment <span class="text-[#565B66]">({{ equipmentCount }})</span>
+            <span
+              v-if="ev.is_gear_on_host"
+              class="block text-sm font-normal tracking-normal text-[#565B66] normal-case"
+            >On host <NuxtLink :to="`/events/${ev.host_event_id}`">Event {{ ev.host?.code }}</NuxtLink> · shared with this event</span>
           </h2>
           <div class="flex flex-wrap gap-2">
             <div
@@ -691,6 +704,9 @@ const dotFor = (kind: string) => ({ return: '#1D6B3C', alert: '#ED1B24', add: '#
           :text="equipmentCount ? 'No items with this status.' : 'No equipment on this event yet. Scan the QR stickers, or add rented gear by hand.'"
         />
         <div class="border-t border-[#DADDE3] px-5 py-3 text-[13px] text-[#565B66]">
+          <template v-if="ev.is_gear_on_host">
+            This gear belongs to the host event's trip. Scans here add to and remove from it.
+          </template>
           Removed items stay listed with their reason and keep their history. Rented gear isn't in your inventory; mark it returned once it's back with its owner.<span
             v-if="rentedOut"
             class="ml-1 font-semibold text-[#6B4100]"
