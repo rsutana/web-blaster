@@ -434,6 +434,38 @@ const CONTRACT_GROUPS = [
       </div>
 
       <div
+        v-if="b.clash_level"
+        :role="b.clash_level === 'date' ? 'status' : 'alert'"
+        class="flex flex-wrap items-start gap-2.5 rounded-lg border-l-[6px] px-4 py-3 text-sm"
+        :style="{ background: BOOKING_CLASH[b.clash_level]!.tone.bg, color: BOOKING_CLASH[b.clash_level]!.tone.fg, borderColor: BOOKING_CLASH[b.clash_level]!.tone.fg }"
+      >
+        <UIcon
+          :name="BOOKING_CLASH[b.clash_level]!.icon"
+          class="mt-0.5 size-5 flex-none"
+          aria-hidden="true"
+        />
+        <div class="min-w-0 flex-[1_1_240px]">
+          <b>{{ BOOKING_CLASH[b.clash_level]!.heading }}</b>
+          {{ b.clash_level === 'package' ? 'Another booking on these dates uses the same package. Check the gear is free for both.' : b.clash_level === 'venue' ? 'Another booking has the same dates and venue. Check it is not the same job entered twice.' : 'Nothing shared, just a heads-up for crew and trucks.' }}
+          <ul class="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
+            <li
+              v-for="c in b.clashes"
+              :key="c.id"
+            >
+              <NuxtLink
+                :to="`/bookings/${c.id}`"
+                class="font-semibold"
+                :style="{ color: 'inherit' }"
+              ><span class="font-mono text-xs">{{ c.code }}</span> {{ c.name }}</NuxtLink>
+              <span v-if="c.client"> · {{ c.client }}</span> · {{ c.dates_label }}
+              <span v-if="c.packages.length"> · shares {{ c.packages.join(', ') }}</span>
+              <span v-else-if="c.level === 'venue'"> · same venue</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div
         role="tablist"
         aria-label="Booking sections"
         class="flex flex-wrap gap-1 border-b-2 border-[#DADDE3]"

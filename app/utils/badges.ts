@@ -1,4 +1,5 @@
 import type { MapPath, Row } from '~/types/api'
+import { plural } from './format'
 
 export interface Tone {
   bg: string
@@ -67,6 +68,29 @@ export const PAYMENT_STATUS: Record<string, Tone> = {
   paid_in_full: TONES.green,
   no_charge: TONES.grey,
   nothing_due: TONES.grey
+}
+
+/** Other bookings on the same event dates, worst level first. Icon and words go with the colour, never colour alone. */
+export const BOOKING_CLASH: Record<string, { heading: string, icon: string, tone: Tone }> = {
+  package: { heading: 'Package clash.', icon: 'i-lucide-triangle-alert', tone: TONES.redTint },
+  venue: { heading: 'Possible duplicate.', icon: 'i-lucide-copy', tone: TONES.amber },
+  date: { heading: 'Other bookings on these dates.', icon: 'i-lucide-calendar-clock', tone: TONES.grey }
+}
+
+/** Short chip text for a booking's worst clash. */
+export function clashLabel(b: Row): string {
+  if (b.clash_level === 'package') {
+    return 'Package clash'
+  }
+  if (b.clash_level === 'venue') {
+    return 'Possible duplicate'
+  }
+  return `${plural(b.clashes.length, 'other')} same date`
+}
+
+/** One line per clashing booking: code, name and client. */
+export function clashList(b: Row): string[] {
+  return (b.clashes as Row[]).map(c => [c.code, c.name, c.client].filter(Boolean).join(' · '))
 }
 
 export const USAGE_BADGE: Record<string, Tone> = {

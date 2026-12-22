@@ -13,6 +13,9 @@ const kpis = ref<Row>({})
 const loading = ref(true)
 const tab = ref('all')
 const query = ref('')
+/** Event-date filter: keeps bookings whose start–end range touches any day in from–to. */
+const from = ref('')
+const to = ref('')
 const newOpen = ref(false)
 const cancelling = ref<Row | null>(null)
 const cancelOpen = ref(false)
@@ -50,7 +53,14 @@ const TABS = [
 ]
 const match = (b: Row) => {
   const q = query.value.trim().toLowerCase()
-  return !q || `${b.client.name} ${b.code} ${b.name}`.toLowerCase().includes(q)
+  const isInRange = !from.value || !to.value || (b.start_date <= to.value && b.end_date >= from.value)
+  return isInRange && (!q || `${b.client.name} ${b.code} ${b.name}`.toLowerCase().includes(q))
+}
+function clearFilters() {
+  tab.value = 'all'
+  query.value = ''
+  from.value = ''
+  to.value = ''
 }
 const rows = computed(() => bookings.value.filter(b => TABS.find(t => t.key === tab.value)!.test(b) && match(b)))
 const tabs = computed(() => TABS.map(t => ({ key: t.key, label: t.label, count: bookings.value.filter(b => t.test(b) && match(b)).length })))
@@ -155,11 +165,24 @@ function showTab(key: string) {
           :items="tabs"
           label="Filter bookings"
         />
-        <UiSearchBox
-          v-model="query"
-          label="Search bookings"
-          placeholder="Search client or BK number"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <div
+            class="w-[300px] max-w-full"
+            role="group"
+            aria-label="Filter by event date"
+          >
+            <UiDateRangePicker
+              v-model:start="from"
+              v-model:end="to"
+              placeholder="Any event date"
+            />
+          </div>
+          <UiSearchBox
+            v-model="query"
+            label="Search bookings"
+            placeholder="Search client or BK number"
+          />
+        </div>
       </div>
       <UiSkeletonTable
         v-if="loading"
@@ -208,6 +231,23 @@ function showTab(key: string) {
                 class="whitespace-nowrap"
               >
                 {{ b.dates_label }}
+                <UTooltip
+                  v-if="b.clash_level"
+                  :text="clashList(b).join(' / ')"
+                >
+                  <NuxtLink
+                    :to="`/bookings/${b.id}`"
+                    class="badge mt-1 flex w-fit items-center gap-1 no-underline"
+                    :style="{ background: BOOKING_CLASH[b.clash_level]!.tone.bg, color: BOOKING_CLASH[b.clash_level]!.tone.fg, border: `1px solid ${BOOKING_CLASH[b.clash_level]!.tone.bd}` }"
+                    :aria-label="`${clashLabel(b)}: ${clashList(b).join('; ')}`"
+                  >
+                    <UIcon
+                      :name="BOOKING_CLASH[b.clash_level]!.icon"
+                      class="size-3.5 flex-none"
+                      aria-hidden="true"
+                    />{{ clashLabel(b) }}
+                  </NuxtLink>
+                </UTooltip>
               </td>
               <td data-label="Stage">
                 <UiBadge
@@ -276,7 +316,7 @@ function showTab(key: string) {
         v-if="!loading && !rows.length"
         text="No bookings match."
         action="Clear filters"
-        @action="tab = 'all'; query = ''"
+        @action="clearFilters"
       />
       <div class="flex flex-wrap justify-between gap-2 border-t border-[#DADDE3] px-4 py-3 text-[13px] text-[#565B66]">
         <span>{{ rows.length }} of {{ bookings.length }} bookings</span>
