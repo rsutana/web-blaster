@@ -27,6 +27,13 @@ const router = useRouter()
 /** Philippines, roughly, when there's nothing to show yet. */
 const FALLBACK: [number, number] = [12.8797, 121.774]
 
+/** Leaflet renders string tooltips as HTML; labels hold user-entered names, so pass plain text only. */
+function textTooltip(text: string): HTMLElement {
+  const span = document.createElement('span')
+  span.textContent = text
+  return span
+}
+
 function draw() {
   if (!L || !map || !layer) {
     return
@@ -40,7 +47,7 @@ function draw() {
     }
     const drawn = L.polyline(line.points, { color: line.color ?? '#2F5596', weight: 4, opacity: 0.85 }).addTo(layer)
     if (line.label) {
-      drawn.bindTooltip(line.label, { sticky: true })
+      drawn.bindTooltip(textTooltip(line.label), { sticky: true })
     }
     bounds.push(...line.points)
   }
@@ -55,7 +62,7 @@ function draw() {
         ? { radius: 5, color, weight: 2, fillColor: color, fillOpacity: 0.9 }
         : { radius: 8, color, weight: 3, fillColor: '#FFFFFF', fillOpacity: 1 })
     if (p.label) {
-      marker.bindTooltip(p.label, { direction: 'top', offset: [0, -8] })
+      marker.bindTooltip(textTooltip(p.label), { direction: 'top', offset: [0, -8] })
     }
     if (p.to) {
       marker.on('click', () => {

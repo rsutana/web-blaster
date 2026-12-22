@@ -9,31 +9,34 @@ interface Queued {
   at: string
 }
 
-const KEY = 'bpa.offline-queue'
+/** Each signed-in user gets their own queue, so a shared phone never replays one person's requests under another's sign-in. */
+const KEY_PREFIX = 'bpa.offline-queue'
 
-function read(): Queued[] {
+function read(key: string): Queued[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Queued[]
+    return JSON.parse(localStorage.getItem(key) ?? '[]') as Queued[]
   } catch {
     return []
   }
 }
 
-function write(items: Queued[]) {
+function write(key: string, items: Queued[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(items))
+    localStorage.setItem(key, JSON.stringify(items))
   } catch {
     // Storage full or blocked: the request is lost, as it would be without the queue.
   }
 }
 
 export function useOfflineQueue(send: (url: string, body: Record<string, unknown>) => Promise<unknown>) {
+  const user = useSanctumUser<{ id: number }>()
+  const key = computed(() => user.value ? `${KEY_PREFIX}.${user.value.id}` : null)
   const pending = ref(0)
   const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
   let flushing = false
 
   function refresh() {
-    pending.value = read().length
+    pending.value = key.value ? read(key.value).length : 0
   }
 
   function isNetworkError(e: unknown): boolean {
@@ -47,8 +50,8 @@ export function useOfflineQueue(send: (url: string, body: Record<string, unknown
     try {
       return await send(url, withClock)
     } catch (e) {
-      if (isNetworkError(e)) {
-        write([...read(), { id: crypto.randomUUID(), url, body: withClock, at: withClock.device_at }])
+      if (isNetworkError(e) && key.value) {
+        write(key.value, [...read(key.value), { id: crypto.randomUUID(), url, body: withClock, at: withClock.device_at }])
         refresh()
         return false
       }
@@ -57,12 +60,13 @@ export function useOfflineQueue(send: (url: string, body: Record<string, unknown
   }
 
   async function flush() {
-    if (flushing || !navigator.onLine) {
+    const k = key.value
+    if (flushing || !navigator.onLine || !k) {
       return
     }
     flushing = true
     try {
-      for (const item of read()) {
+      for (const item of read(k)) {
         try {
           await send(item.url, item.body)
         } catch (e) {
@@ -70,7 +74,7 @@ export function useOfflineQueue(send: (url: string, body: Record<string, unknown
             break
           }
         }
-        write(read().filter(q => q.id !== item.id))
+        write(k, read(k).filter(q => q.id !== item.id))
         refresh()
       }
     } finally {
@@ -87,6 +91,8 @@ export function useOfflineQueue(send: (url: string, body: Record<string, unknown
   }
 
   onMounted(() => {
+    // Entries from before queues were per user can't be tied to anyone, so they are dropped.
+    localStorage.removeItem(KEY_PREFIX)
     refresh()
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)

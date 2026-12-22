@@ -7,7 +7,7 @@ useHead({ title: 'Users & roles · Blaster Pro Audio' })
 
 const api = useApi()
 const { notify, fail } = useNotify()
-const { can } = useAuthUser()
+const { can, canManageUser, user: me } = useAuthUser()
 
 const users = ref<Row[]>([])
 const loading = ref(true)
@@ -264,7 +264,7 @@ function resetDefaults() {
                   class="text-[13px] text-[#565B66]"
                 >Owner can't be removed</span>
                 <div
-                  v-else-if="can('users', 'edit')"
+                  v-else-if="can('users', 'edit') && canManageUser(u as { id: number, role: string })"
                   class="inline-flex justify-end gap-1.5"
                 >
                   <button
@@ -292,7 +292,7 @@ function resetDefaults() {
                     Reset {{ u.credential_word === 'PIN' ? 'PIN' : 'password' }}
                   </button>
                   <button
-                    v-if="u.status !== 'disabled'"
+                    v-if="u.status !== 'disabled' && u.id !== me?.id"
                     type="button"
                     class="btn btn-red-text btn-sm"
                     @click="openCred(u, 'disable')"

@@ -12,6 +12,8 @@ const ROLES = [
   { value: 'manager', title: 'Manager', desc: 'Email + password. Bookings, schedule, crew, tasks, dispatch.' },
   { value: 'admin', title: 'Admin', desc: 'Email + password. Everything the Owner allows.' }
 ]
+const { canAssignRole } = useAuthUser()
+const roles = computed(() => ROLES.filter(r => canAssignRole(r.value, props.user as { id: number, role: string } | null | undefined)))
 const form = reactive({ role: 'crew', personnel_id: '' as number | string, name: '', email: '', mobile: '', credential: '', is_works_events: false })
 const linkable = ref<Row[]>([])
 const errors = ref<Record<string, string>>({})
@@ -103,7 +105,7 @@ async function save() {
       </legend>
       <div class="grid grid-cols-3 gap-2">
         <label
-          v-for="r in ROLES"
+          v-for="r in roles"
           :key="r.value"
           class="flex min-h-[120px] cursor-pointer flex-col gap-1.5 rounded-lg border-2 p-3"
           :class="form.role === r.value ? 'border-[#0B0B0C] bg-[#0B0B0C] text-white' : 'border-[#DADDE3] bg-white'"
