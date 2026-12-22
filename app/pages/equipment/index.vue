@@ -152,6 +152,11 @@ async function importCsv(e: Event) {
 function badgeFor(i: Row) {
   return i.is_overdue ? EQUIPMENT_STATUS.overdue! : EQUIPMENT_STATUS[i.status]!
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  tab.value = key
+  revealSection('equipment-list')
+}
 </script>
 
 <template>
@@ -208,7 +213,10 @@ function badgeFor(i: Row) {
         :loading="loading"
         variant="dark"
         label="Total items"
+        icon="i-lucide-boxes"
+        aria-label="Show all items"
         :value="stats.total"
+        @click="showTab('all')"
       >
         <template #sub>
           <span
@@ -220,14 +228,20 @@ function badgeFor(i: Row) {
       <UiStatCard
         :loading="loading"
         label="Available"
+        icon="i-lucide-circle-check"
+        aria-label="Show available items"
         :value="stats.available"
         value-class="text-[44px] text-[#1D6B3C]"
+        @click="showTab('available')"
       />
       <UiStatCard
         :loading="loading"
         variant="blue"
         label="Deployed"
+        icon="i-lucide-send"
+        aria-label="Show deployed items"
         :value="stats.deployed"
+        @click="showTab('deployed')"
       >
         <template #sub>
           <span
@@ -239,12 +253,18 @@ function badgeFor(i: Row) {
       <UiStatCard
         :loading="loading"
         label="Under repair"
+        icon="i-lucide-wrench"
+        aria-label="Show items under repair, retired or lost"
         :value="stats.repair"
         value-class="text-[44px] text-[#6B4100]"
+        @click="showTab('out')"
       />
       <UiStatCard
         :loading="loading"
         label="Retired · lost"
+        icon="i-lucide-archive"
+        aria-label="Show items under repair, retired or lost"
+        @click="showTab('out')"
       >
         <div class="figure text-[44px]">
           {{ stats.retired }} <span class="text-[#9EA3AD]">·</span> <span class="text-[#B4121A]">{{ stats.lost }}</span>
@@ -252,7 +272,10 @@ function badgeFor(i: Row) {
       </UiStatCard>
     </section>
 
-    <section class="card flex flex-col">
+    <section
+      id="equipment-list"
+      class="card flex flex-col scroll-mt-4"
+    >
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
         <UiFilterTabs
           v-model="tab"

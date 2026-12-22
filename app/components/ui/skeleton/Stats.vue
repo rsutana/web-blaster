@@ -19,10 +19,16 @@ const BONE = { dark: 'skel-dark', blue: 'skel-blue', white: '' }
       class="flex min-h-[124px] flex-col gap-3 rounded-lg p-[18px]"
       :class="BOX[tone]"
     >
-      <span
-        class="skel h-3 w-24"
-        :class="BONE[tone]"
-      />
+      <div class="flex items-start justify-between gap-3">
+        <span
+          class="skel h-3 w-24"
+          :class="BONE[tone]"
+        />
+        <span
+          class="skel size-9 rounded-md"
+          :class="BONE[tone]"
+        />
+      </div>
       <span
         class="skel h-10 w-20"
         :class="BONE[tone]"

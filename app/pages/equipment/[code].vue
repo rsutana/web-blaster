@@ -151,18 +151,22 @@ async function quick(status: string, note: string) {
         <UiStatCard
           variant="dark"
           label="Events used on"
+          icon="i-lucide-calendar-check"
           :value="item.detail.stats.events_used"
         />
         <UiStatCard
           label="Days deployed"
+          icon="i-lucide-clock"
           :value="item.detail.stats.days_deployed"
         />
         <UiStatCard
           label="Times repaired"
+          icon="i-lucide-wrench"
           :value="item.detail.stats.times_repaired"
         />
         <UiStatCard
           label="In service since"
+          icon="i-lucide-calendar-plus"
           :value="item.detail.stats.in_service_since"
           value-class="text-[32px]"
         />

@@ -70,6 +70,11 @@ async function onSaved(c: Row, isNew: boolean) {
     notify(c.status === 'inactive' ? `Saved ${c.name}. It is now Inactive.` : `Saved ${c.name}.`)
   }
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  tab.value = key
+  revealSection('clients-list')
+}
 </script>
 
 <template>
@@ -102,28 +107,39 @@ async function onSaved(c: Row, isNew: boolean) {
         :loading="loading"
         variant="dark"
         label="Active clients"
+        icon="i-lucide-users"
+        aria-label="Show active clients"
         :value="stats.active"
+        @click="showTab('active')"
       />
       <UiStatCard
         :loading="loading"
         variant="blue"
         label="With upcoming events"
+        icon="i-lucide-calendar-clock"
+        aria-label="Show clients with upcoming events"
         :value="stats.upcoming"
+        @click="showTab('upcoming')"
       />
       <UiStatCard
         :loading="loading"
         :label="`Events in ${year}`"
+        icon="i-lucide-calendar-check"
         :value="stats.events"
       />
       <UiStatCard
         :loading="loading"
         label="Repeat clients"
+        icon="i-lucide-repeat"
         :value="stats.repeat"
         sub="2+ events"
       />
     </section>
 
-    <section class="card flex flex-col">
+    <section
+      id="clients-list"
+      class="card flex flex-col scroll-mt-4"
+    >
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
         <UiFilterTabs
           v-model="tab"

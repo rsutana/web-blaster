@@ -63,6 +63,11 @@ const sums = computed(() => ({
 function nextLink(b: Row): string {
   return b.next_step.target === 'invoice' ? `/bookings/${b.id}?tab=invoices` : `/bookings/${b.id}?tab=${b.next_step.target === 'quote' ? 'quote' : b.next_step.target}`
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  tab.value = key
+  revealSection('bookings-list')
+}
 </script>
 
 <template>
@@ -99,38 +104,51 @@ function nextLink(b: Row): string {
       <UiStatCard
         :loading="loading"
         label="Quotes out"
+        icon="i-lucide-file-text"
+        aria-label="Show quotes"
         :value="kpis.quotes_count"
         :sub="canSeeRevenue ? `${peso(kpis.quotes_total)} if all accepted` : undefined"
         value-class="text-[34px]"
+        @click="showTab('quote')"
       />
       <UiStatCard
         :loading="loading"
         label="Awaiting signature"
+        icon="i-lucide-pen-line"
+        aria-label="Show contracts awaiting signature"
         :value="kpis.awaiting_count"
         :sub="kpis.awaiting_note"
         value-class="text-[34px]"
+        @click="showTab('contract')"
       />
       <UiStatCard
         v-if="canSeeRevenue"
         :loading="loading"
         variant="blue"
         label="Confirmed & upcoming"
+        icon="i-lucide-circle-check"
+        aria-label="Show confirmed bookings"
         :value="peso(kpis.confirmed_total)"
         :sub="`${plural(kpis.confirmed_count ?? 0, 'booking')} · deposits in`"
         value-class="text-[34px]"
+        @click="showTab('confirmed')"
       />
       <UiStatCard
         v-if="canSeeRevenue"
         :loading="loading"
         variant="dark"
         label="Outstanding balance"
+        icon="i-lucide-hand-coins"
         :value="peso(kpis.outstanding)"
         :sub="kpis.overdue_note"
         value-class="text-[34px]"
       />
     </section>
 
-    <section class="card flex flex-col">
+    <section
+      id="bookings-list"
+      class="card flex flex-col scroll-mt-4"
+    >
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
         <UiFilterTabs
           v-model="tab"

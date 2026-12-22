@@ -14,6 +14,7 @@ const AMOUNT_LABEL: Record<string, string> = { auto_cancel: 'Booking total', uns
   <UiStatCard
     v-if="!data.count"
     label="Needs action"
+    icon="i-lucide-list-checks"
     :value="0"
     :sub="data.text"
   />
@@ -21,13 +22,20 @@ const AMOUNT_LABEL: Record<string, string> = { auto_cancel: 'Booking total', uns
     v-else
     type="button"
     aria-haspopup="dialog"
-    class="flex min-h-[124px] cursor-pointer flex-col gap-2.5 rounded-lg border border-[#DADDE3] bg-white p-[18px] text-left font-sans text-[#0B0B0C] hover:border-[#9AA0AB]"
+    class="flex min-h-[124px] cursor-pointer flex-col gap-2.5 rounded-lg border border-[#DADDE3] bg-white p-[18px] text-left font-sans text-[#0B0B0C] hover:border-[#9AA0AB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F5596]"
     @click="open = true"
   >
     <span class="flex w-full items-start justify-between gap-3">
       <span class="eyebrow text-[#565B66]">Needs action</span>
-      <span class="figure text-[44px] text-[#B4121A]">{{ data.count }}</span>
+      <span
+        aria-hidden="true"
+        class="grid size-9 flex-none place-items-center rounded-md bg-[#FDECEC] text-[#B4121A]"
+      ><UIcon
+        name="i-lucide-list-checks"
+        class="size-5"
+      /></span>
     </span>
+    <span class="figure -mt-1.5 text-[44px] text-[#B4121A]">{{ data.count }}</span>
     <span
       role="list"
       class="flex w-full flex-col"

@@ -103,6 +103,7 @@ const GANTT: Record<string, string> = { done: 'background:#9AA0AB', live: 'backg
           v-if="d.revenue"
           variant="blue"
           :label="`Revenue · ${d.revenue.month}`"
+          icon="i-lucide-banknote"
           to="/bookings"
         >
           <div class="figure text-[44px]">
@@ -124,6 +125,7 @@ const GANTT: Record<string, string> = { done: 'background:#9AA0AB', live: 'backg
           variant="dark"
           label="Events · next 7 days"
           dot="#ED1B24"
+          icon="i-lucide-calendar-days"
           :value="d.events_week.count"
           :sub="d.events_week.text"
           to="/calendar"

@@ -74,6 +74,11 @@ async function onSaved(t: Row) {
   notify(`${t.code} planned for ${t.event.name}.`)
   await navigateTo(`/trips/${t.id}`)
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  scope.value = key
+  revealSection('trips-list')
+}
 </script>
 
 <template>
@@ -108,21 +113,30 @@ async function onSaved(t: Row) {
         <UiStatCard
           variant="red"
           label="On the road"
+          icon="i-lucide-truck"
+          aria-label="Show active trips"
           :value="counts.road"
           :loading="loading"
           :sub="counts.stale ? `${counts.stale} not reporting` : 'All reporting'"
+          @click="showTab('active')"
         />
         <UiStatCard
           variant="blue"
           label="Arrived · unloading"
+          icon="i-lucide-map-pin-check"
+          aria-label="Show active trips"
           :value="counts.arrived"
           :loading="loading"
+          @click="showTab('active')"
         />
         <UiStatCard
           label="Loading"
+          icon="i-lucide-package"
+          aria-label="Show active trips"
           :value="counts.loading"
           :loading="loading"
           sub="Planned, not left yet"
+          @click="showTab('active')"
         />
       </section>
 
@@ -151,8 +165,9 @@ async function onSaved(t: Row) {
       </section>
 
       <section
+        id="trips-list"
         aria-label="Trips"
-        class="card flex flex-col"
+        class="card flex flex-col scroll-mt-4"
       >
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
           <UiFilterTabs

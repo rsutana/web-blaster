@@ -199,23 +199,27 @@ const scheduleRule = computed(() => ({
       >
         <UiStatCard
           label="Gross event pay"
+          icon="i-lucide-banknote"
           :value="peso(run.totals.gross)"
           value-class="text-[40px]"
         />
         <UiStatCard
           label="Advances & deductions"
+          icon="i-lucide-circle-minus"
           :value="run.totals.deductions ? '− ' + peso(run.totals.deductions) : '₱0'"
           value-class="text-[40px] text-[#B4121A]"
         />
         <UiStatCard
           variant="blue"
           label="Net payable"
+          icon="i-lucide-wallet"
           :value="peso(run.totals.net)"
           value-class="text-[40px]"
         />
         <UiStatCard
           variant="dark"
           label="Advances owed after run"
+          icon="i-lucide-hand-coins"
           :value="peso(run.totals.advances_owed_after)"
           value-class="text-[40px]"
         />

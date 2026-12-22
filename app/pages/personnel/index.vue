@@ -119,6 +119,11 @@ async function exportCsv() {
   a.download = 'personnel.csv'
   a.click()
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  tab.value = key
+  revealSection('personnel-list')
+}
 </script>
 
 <template>
@@ -158,6 +163,9 @@ async function exportCsv() {
         :loading="loading"
         variant="dark"
         label="Active personnel"
+        icon="i-lucide-users"
+        aria-label="Show active personnel"
+        @click="showTab('active')"
       >
         <div class="flex items-baseline gap-1.5">
           <span class="figure text-[44px]">{{ stats.active }}</span><span class="text-sm text-[#C9CCD2]">· {{ stats.inactive }} inactive</span>
@@ -167,11 +175,15 @@ async function exportCsv() {
         :loading="loading"
         variant="red"
         label="On an event today"
+        icon="i-lucide-calendar-check"
+        aria-label="Show personnel on an event today"
         :value="stats.today"
+        @click="showTab('today')"
       />
       <UiStatCard
         :loading="loading"
         label="With app login"
+        icon="i-lucide-smartphone"
         :value="stats.logins"
         :sub="stats.loginNote"
       />
@@ -179,12 +191,16 @@ async function exportCsv() {
         v-if="canSeeRates"
         :loading="loading"
         label="Advances outstanding"
+        icon="i-lucide-hand-coins"
         :value="peso(stats.advance)"
         :sub="plural(stats.advancePeople, 'person', 'people')"
       />
     </section>
 
-    <section class="card flex flex-col">
+    <section
+      id="personnel-list"
+      class="card flex flex-col scroll-mt-4"
+    >
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
         <UiFilterTabs
           v-model="tab"

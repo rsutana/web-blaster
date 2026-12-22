@@ -130,6 +130,11 @@ async function onCancelled(e: Row, impact: Row) {
     }
   })
 }
+/** KPI click: switch the list to the matching tab and bring it into view. */
+function showTab(key: string) {
+  tab.value = key
+  revealSection('events-list')
+}
 </script>
 
 <template>
@@ -161,15 +166,20 @@ async function onCancelled(e: Row, impact: Row) {
         :loading="loading"
         variant="dark"
         label="Ongoing now"
+        icon="i-lucide-radio"
+        aria-label="Show ongoing and upcoming events"
         dot="#ED1B24"
         :value="kpis.ongoing ?? '—'"
         :sub="kpis.ongoing_note"
         value-class="text-5xl"
+        @click="showTab('current')"
       />
       <UiStatCard
         :loading="loading"
         variant="blue"
         label="Upcoming · 30 days"
+        icon="i-lucide-calendar-range"
+        to="/calendar"
         :value="kpis.upcoming ?? '—'"
         :sub="kpis.upcoming_note"
         value-class="text-5xl"
@@ -177,6 +187,7 @@ async function onCancelled(e: Row, impact: Row) {
       <UiStatCard
         :loading="loading"
         label="Equipment deployed"
+        icon="i-lucide-speaker"
       >
         <div class="flex items-baseline gap-1.5">
           <span class="figure text-5xl">{{ kpis.deployed ?? '—' }}</span><span class="text-[15px] text-[#565B66]">of {{ kpis.total_items }} items</span>
@@ -196,6 +207,7 @@ async function onCancelled(e: Row, impact: Row) {
       <UiStatCard
         :loading="loading"
         label="Repair · retired"
+        icon="i-lucide-wrench"
       >
         <div class="figure text-5xl">
           {{ kpis.repair ?? 0 }} <span class="text-[#9EA3AD]">·</span> {{ kpis.retired ?? 0 }}
@@ -211,6 +223,7 @@ async function onCancelled(e: Row, impact: Row) {
         v-if="kpis.payroll"
         :loading="loading"
         :label="`Next payroll · ${kpis.payroll.label}`"
+        icon="i-lucide-wallet"
       >
         <div class="figure text-5xl">
           {{ peso(kpis.payroll.net) }}
@@ -225,8 +238,9 @@ async function onCancelled(e: Row, impact: Row) {
     </section>
 
     <section
+      id="events-list"
       aria-label="Event list"
-      class="card flex flex-col"
+      class="card flex flex-col scroll-mt-4"
     >
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DADDE3] p-4">
         <UiFilterTabs

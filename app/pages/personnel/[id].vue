@@ -138,6 +138,7 @@ async function deleteDeduction(d: Row) {
       >
         <UiStatCard
           label="Pay schedule"
+          icon="i-lucide-calendar-clock"
           :value="p.pay_schedule_label"
           :sub="prof.summary.schedule_note"
           value-class="text-[30px]"
@@ -146,6 +147,7 @@ async function deleteDeduction(d: Row) {
           v-if="money"
           variant="blue"
           label="Earned this cutoff"
+          icon="i-lucide-banknote"
           :value="peso(prof.summary.earned_this_cutoff)"
           :sub="prof.summary.cutoff_label"
           value-class="text-[40px]"
@@ -154,12 +156,14 @@ async function deleteDeduction(d: Row) {
           v-if="money"
           variant="dark"
           label="Advance balance"
+          icon="i-lucide-hand-coins"
           :value="peso(prof.summary.advance_balance)"
           :sub="prof.summary.advance_note"
           value-class="text-[40px]"
         />
         <UiStatCard
           label="App access"
+          icon="i-lucide-smartphone"
           :value="p.login?.state === 'crew' ? 'Crew login' : p.login?.state === 'disabled' ? 'Login off' : 'No login'"
           :sub="p.login?.state === 'crew' ? 'can scan · sees own pay' : p.status !== 'active' ? 'turned off while Inactive' : 'an admin records attendance'"
           value-class="text-[30px]"
